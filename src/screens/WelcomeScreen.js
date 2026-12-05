@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { colors, fontSizes } from '../theme';
 
@@ -27,8 +26,7 @@ const content = {
   },
 };
 
-export default function WelcomeScreen() {
-  const [language, setLanguage] = useState('EN');
+export default function WelcomeScreen({ language, setLanguage, onLogin }) {
   const t = content[language];
 
   return (
@@ -69,7 +67,7 @@ export default function WelcomeScreen() {
       <Pressable style={[styles.button, styles.primaryButton]}>
         <Text style={[styles.buttonText, styles.onPrimary]}>{t.start}</Text>
       </Pressable>
-      <Pressable style={styles.button}>
+      <Pressable style={styles.button} onPress={onLogin}>
         <Text style={styles.buttonText}>{t.login}</Text>
       </Pressable>
       <Text style={styles.secure}>🔒 {t.secure}</Text>
@@ -79,23 +77,90 @@ export default function WelcomeScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  container: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 60, paddingBottom: 32 },
+  container: {
+    flexGrow: 1,
+    paddingHorizontal: 24,
+    paddingTop: 60,
+    paddingBottom: 32,
+  },
   languageRow: { flexDirection: 'row', alignSelf: 'flex-end', gap: 8 },
-  language: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: colors.border },
-  languageActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  languageText: { color: colors.text, fontSize: fontSizes.small, fontWeight: '600' },
+  language: {
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  languageActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  languageText: {
+    color: colors.text,
+    fontSize: fontSizes.small,
+    fontWeight: '600',
+  },
   onPrimary: { color: colors.onPrimary },
-  logo: { alignSelf: 'center', width: 80, height: 80, borderRadius: 16, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', marginTop: 24 },
+  logo: {
+    alignSelf: 'center',
+    width: 80,
+    height: 80,
+    borderRadius: 16,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 24,
+  },
   muted: { color: colors.textMuted },
-  title: { fontSize: fontSizes.title, fontWeight: 'bold', color: colors.text, textAlign: 'center', marginTop: 16 },
-  tagline: { fontSize: fontSizes.body, color: colors.textMuted, textAlign: 'center', marginTop: 8 },
-  card: { backgroundColor: colors.card, borderRadius: 16, padding: 16, marginTop: 24, gap: 14 },
+  title: {
+    fontSize: fontSizes.title,
+    fontWeight: 'bold',
+    color: colors.text,
+    textAlign: 'center',
+    marginTop: 16,
+  },
+  tagline: {
+    fontSize: fontSizes.body,
+    color: colors.textMuted,
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    padding: 16,
+    marginTop: 24,
+    gap: 14,
+  },
   step: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  circle: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
+  circle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   stepText: { flex: 1, fontSize: fontSizes.body, color: colors.text },
   spacer: { flex: 1, minHeight: 24 },
-  button: { borderWidth: 1, borderColor: colors.primary, borderRadius: 10, paddingVertical: 15, alignItems: 'center', marginTop: 12 },
+  button: {
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: 10,
+    paddingVertical: 15,
+    alignItems: 'center',
+    marginTop: 12,
+  },
   primaryButton: { backgroundColor: colors.primary },
-  buttonText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
-  secure: { fontSize: fontSizes.small, color: colors.textMuted, textAlign: 'center', marginTop: 16 },
+  buttonText: {
+    fontSize: fontSizes.body,
+    fontWeight: '600',
+    color: colors.text,
+  },
+  secure: {
+    fontSize: fontSizes.small,
+    color: colors.textMuted,
+    textAlign: 'center',
+    marginTop: 16,
+  },
 });
