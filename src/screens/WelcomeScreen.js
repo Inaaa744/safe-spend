@@ -26,7 +26,7 @@ const content = {
   },
 };
 
-export default function WelcomeScreen({ language, setLanguage, onLogin }) {
+export default function WelcomeScreen({ language, setLanguage, onLogin, onSignUp }) {
   const t = content[language];
 
   return (
@@ -64,7 +64,7 @@ export default function WelcomeScreen({ language, setLanguage, onLogin }) {
 
       <View style={styles.spacer} />
 
-      <Pressable style={[styles.button, styles.primaryButton]}>
+      <Pressable style={[styles.button, styles.primaryButton]} onPress={onSignUp}>
         <Text style={[styles.buttonText, styles.onPrimary]}>{t.start}</Text>
       </Pressable>
       <Pressable style={styles.button} onPress={onLogin}>

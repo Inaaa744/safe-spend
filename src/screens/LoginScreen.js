@@ -41,7 +41,7 @@ const content = {
   },
 };
 
-export default function LoginScreen({ language, onBack }) {
+export default function LoginScreen({ language, onBack, onSignUp }) {
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [showPin, setShowPin] = useState(false);
@@ -113,7 +113,7 @@ export default function LoginScreen({ language, onBack }) {
       <View style={styles.spacer} />
       <Text style={styles.bottom}>
         {t.newUser}
-        <Text style={styles.link}>{t.create}</Text>
+        <Text style={styles.link} onPress={onSignUp}>{t.create}</Text>
       </Text>
     </ScrollView>
   );

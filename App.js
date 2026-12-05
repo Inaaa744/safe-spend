@@ -2,10 +2,15 @@ import { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import WelcomeScreen from './src/screens/WelcomeScreen';
 import LoginScreen from './src/screens/LoginScreen';
+import SignUpScreen from './src/screens/SignUpScreen';
 
 export default function App() {
   const [screen, setScreen] = useState('welcome');
   const [language, setLanguage] = useState('EN');
+
+  const goWelcome = () => setScreen('welcome');
+  const goLogin = () => setScreen('login');
+  const goSignUp = () => setScreen('signup');
 
   return (
     <>
@@ -14,11 +19,15 @@ export default function App() {
         <WelcomeScreen
           language={language}
           setLanguage={setLanguage}
-          onLogin={() => setScreen('login')}
+          onLogin={goLogin}
+          onSignUp={goSignUp}
         />
       )}
       {screen === 'login' && (
-        <LoginScreen language={language} onBack={() => setScreen('welcome')} />
+        <LoginScreen language={language} onBack={goWelcome} onSignUp={goSignUp} />
+      )}
+      {screen === 'signup' && (
+        <SignUpScreen language={language} onBack={goWelcome} onLogin={goLogin} />
       )}
     </>
   );
