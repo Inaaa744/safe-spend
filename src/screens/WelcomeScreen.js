@@ -1,4 +1,4 @@
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ScrollView, Image, StyleSheet } from 'react-native';
 import { colors, fontSizes } from '../theme';
 
 const content = {
@@ -45,9 +45,7 @@ export default function WelcomeScreen({ language, setLanguage, onLogin, onSignUp
         ))}
       </View>
 
-      <View style={styles.logo}>
-        <Text style={styles.muted}>LOGO</Text>
-      </View>
+      <Image source={require('../../assets/logo.png')} style={styles.logo} />
       <Text style={styles.title}>Safe Spend</Text>
       <Text style={styles.tagline}>{t.tagline}</Text>
 
@@ -103,15 +101,11 @@ const styles = StyleSheet.create({
   onPrimary: { color: colors.onPrimary },
   logo: {
     alignSelf: 'center',
-    width: 80,
-    height: 80,
-    borderRadius: 16,
-    backgroundColor: colors.card,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 88,
+    height: 88,
+    borderRadius: 20,
     marginTop: 24,
   },
-  muted: { color: colors.textMuted },
   title: {
     fontSize: fontSizes.title,
     fontWeight: 'bold',
