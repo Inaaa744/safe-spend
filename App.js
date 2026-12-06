@@ -6,6 +6,9 @@ import SignUpScreen from './src/screens/SignUpScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import AddEntryScreen from './src/screens/AddEntryScreen';
 import SavedScreen from './src/screens/SavedScreen';
+import HistoryScreen from './src/screens/HistoryScreen';
+import OverviewScreen from './src/screens/OverviewScreen';
+import WorkPersonalScreen from './src/screens/WorkPersonalScreen';
 
 export default function App() {
   const [screen, setScreen] = useState('welcome');
@@ -20,6 +23,9 @@ export default function App() {
   const goAdd = (type) => {
     setAddType(type);
     setScreen('add');
+  };
+  const goTab = (tab) => {
+    if (tab === 'home' || tab === 'history' || tab === 'overview') setScreen(tab);
   };
 
   return (
@@ -54,9 +60,7 @@ export default function App() {
           language={language}
           onAddIncome={() => goAdd('income')}
           onAddExpense={() => goAdd('expense')}
-          onTab={(tab) => {
-            if (tab === 'home') goHome();
-          }}
+          onTab={goTab}
         />
       )}
       {screen === 'add' && (
@@ -76,8 +80,19 @@ export default function App() {
           language={language}
           entry={lastEntry}
           onDashboard={goHome}
-          onHistory={goHome}
+          onHistory={() => setScreen('history')}
         />
+      )}
+      {screen === 'history' && <HistoryScreen language={language} onTab={goTab} />}
+      {screen === 'overview' && (
+        <OverviewScreen
+          language={language}
+          onTab={goTab}
+          onSplit={() => setScreen('split')}
+        />
+      )}
+      {screen === 'split' && (
+        <WorkPersonalScreen language={language} onBack={() => setScreen('overview')} />
       )}
     </>
   );
