@@ -41,7 +41,7 @@ const content = {
   },
 };
 
-export default function LoginScreen({ language, onBack, onSignUp }) {
+export default function LoginScreen({ language, onBack, onSignUp, onEnter }) {
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [showPin, setShowPin] = useState(false);
@@ -101,7 +101,7 @@ export default function LoginScreen({ language, onBack, onSignUp }) {
         <Text style={styles.link}>{t.forgot}</Text>
       </Pressable>
 
-      <Pressable style={[styles.button, styles.primaryButton]}>
+      <Pressable style={[styles.button, styles.primaryButton]} onPress={onEnter}>
         <Text style={[styles.buttonText, styles.onPrimary]}>{t.login}</Text>
       </Pressable>
       <Text style={styles.or}>{t.or}</Text>

@@ -43,7 +43,7 @@ const content = {
   },
 };
 
-export default function SignUpScreen({ language, onBack, onLogin }) {
+export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
@@ -140,7 +140,7 @@ export default function SignUpScreen({ language, onBack, onLogin }) {
         <Switch value={appLock} onValueChange={setAppLock} trackColor={{ true: colors.primary }} />
       </View>
 
-      <Pressable style={styles.button}>
+      <Pressable style={styles.button} onPress={onEnter}>
         <Text style={styles.buttonText}>{t.create}</Text>
       </Pressable>
       <Text style={styles.bottom}>
