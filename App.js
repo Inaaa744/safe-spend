@@ -9,6 +9,8 @@ import SavedScreen from './src/screens/SavedScreen';
 import HistoryScreen from './src/screens/HistoryScreen';
 import OverviewScreen from './src/screens/OverviewScreen';
 import WorkPersonalScreen from './src/screens/WorkPersonalScreen';
+import ProfileScreen from './src/screens/ProfileScreen';
+import SettingsScreen from './src/screens/SettingsScreen';
 
 export default function App() {
   const [screen, setScreen] = useState('welcome');
@@ -24,9 +26,7 @@ export default function App() {
     setAddType(type);
     setScreen('add');
   };
-  const goTab = (tab) => {
-    if (tab === 'home' || tab === 'history' || tab === 'overview') setScreen(tab);
-  };
+  const goTab = (tab) => setScreen(tab);
 
   return (
     <>
@@ -93,6 +93,21 @@ export default function App() {
       )}
       {screen === 'split' && (
         <WorkPersonalScreen language={language} onBack={() => setScreen('overview')} />
+      )}
+      {screen === 'profile' && (
+        <ProfileScreen
+          language={language}
+          onTab={goTab}
+          onSettings={() => setScreen('settings')}
+          onLogout={goWelcome}
+        />
+      )}
+      {screen === 'settings' && (
+        <SettingsScreen
+          language={language}
+          setLanguage={setLanguage}
+          onBack={() => setScreen('profile')}
+        />
       )}
     </>
   );
