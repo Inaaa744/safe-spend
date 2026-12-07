@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
+import { Text } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import BottomTabs from '../components/BottomTabs';
 import { getTransactions, getSettings } from '../logic/storage';
 import { getSafeToSpend, formatRM } from '../logic/calculations';
+import { useTextScale } from '../textSize';
 import { isToday, formatTime } from '../utils/dates';
 
 const content = {
@@ -78,6 +80,7 @@ const money = (value) => (value < 0 ? '- ' + formatRM(-value) : formatRM(value))
 
 export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense }) {
   const t = content[language];
+  const scale = useTextScale();
   const [summary, setSummary] = useState(null);
   const [entries, setEntries] = useState([]);
   const [name, setName] = useState('');
@@ -117,7 +120,7 @@ export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense 
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.topRow}>
-          <View>
+          <View style={styles.topText}>
             <Text style={styles.hi}>{name ? `${t.hi} ${name}` : t.hello}</Text>
             <Text style={styles.muted}>{t.today}</Text>
           </View>
@@ -181,7 +184,7 @@ export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense 
           return (
             <View key={entry.id} style={styles.entry}>
               <View style={styles.entryIcon} />
-              <View style={styles.entryText}>
+              <View style={[styles.entryText, { minWidth: 80 * scale }]}>
                 <Text style={styles.entryTitle}>{entry.category}</Text>
                 <Text style={styles.muted}>{formatTime(entry.date)}</Text>
               </View>
@@ -203,7 +206,8 @@ export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   container: { paddingHorizontal: 20, paddingTop: 60, paddingBottom: 20 },
-  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  topText: { flex: 1 },
   hi: { fontSize: 22, fontWeight: 'bold', color: colors.text },
   muted: { fontSize: fontSizes.small, color: colors.textMuted },
   bell: { fontSize: 22 },
@@ -254,10 +258,12 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
     borderRadius: 10,
     paddingVertical: 14,
+    paddingHorizontal: 8,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   primaryButton: { backgroundColor: colors.primary },
-  buttonText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
+  buttonText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text, textAlign: 'center' },
   onPrimary: { color: colors.onPrimary },
   listHeader: {
     flexDirection: 'row',
@@ -266,7 +272,7 @@ const styles = StyleSheet.create({
     marginTop: 22,
     marginBottom: 6,
   },
-  listTitle: { fontSize: fontSizes.body, fontWeight: 'bold', color: colors.text },
+  listTitle: { flexShrink: 1, marginRight: 12, fontSize: fontSizes.body, fontWeight: 'bold', color: colors.text },
   link: { color: colors.primary, fontWeight: '700', fontSize: fontSizes.small },
   entry: {
     flexDirection: 'row',
@@ -275,9 +281,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
     gap: 10,
+    flexWrap: 'wrap',
   },
   entryIcon: { width: 36, height: 36, borderRadius: 8, backgroundColor: colors.card },
-  entryText: { flex: 1 },
+  entryText: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   entryTitle: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
   tag: {
     fontSize: 10,
@@ -289,5 +296,5 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     overflow: 'hidden',
   },
-  amount: { fontSize: fontSizes.body, fontWeight: '700', color: colors.text },
+  amount: { fontSize: fontSizes.body, fontWeight: '700', color: colors.text, marginLeft: 'auto' },
 });

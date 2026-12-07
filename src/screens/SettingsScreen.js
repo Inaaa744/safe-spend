@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView, Switch, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { View, Pressable, ScrollView, Switch, StyleSheet } from 'react-native';
+import { Text } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
-import { getSettings, saveSettings } from '../logic/storage';
 
 const content = {
   EN: {
@@ -48,23 +48,14 @@ const content = {
   },
 };
 
-const scales = [1, 1.2, 1.4];
 // The names storage.js uses for each text size, in the same order as the buttons
 const sizeNames = ['standard', 'large', 'extraLarge'];
 
-export default function SettingsScreen({ language, setLanguage, onBack }) {
+export default function SettingsScreen({ language, setLanguage, textSize, setTextSize, onBack }) {
   const t = content[language];
-  const [size, setSize] = useState(0);
-
-  // Show the saved text size when Settings opens
-  useEffect(() => {
-    getSettings().then((settings) => setSize(Math.max(0, sizeNames.indexOf(settings.textSize))));
-  }, []);
-
-  const changeSize = (index) => {
-    setSize(index);
-    saveSettings({ textSize: sizeNames[index] });
-  };
+  // App.js loads, saves and applies the text size to every screen
+  const size = Math.max(0, sizeNames.indexOf(textSize));
+  const changeSize = (index) => setTextSize(sizeNames[index]);
   const [daily, setDaily] = useState(true);
   const [low, setLow] = useState(true);
   const [lock, setLock] = useState(true);
@@ -111,10 +102,8 @@ export default function SettingsScreen({ language, setLanguage, onBack }) {
       <Text style={styles.body}>{t.textSize}</Text>
       {segments(t.sizes, size, changeSize)}
       <View style={styles.preview}>
-        <Text style={[styles.previewBig, { fontSize: 28 * scales[size] }]}>RM 57.00</Text>
-        <Text style={[styles.muted, { fontSize: fontSizes.small * scales[size] }]}>
-          {t.preview}
-        </Text>
+        <Text style={styles.previewBig}>RM 57.00</Text>
+        <Text style={styles.muted}>{t.preview}</Text>
       </View>
 
       <View style={styles.langRow}>
@@ -160,9 +149,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   container: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 40 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  back: { width: 44, height: 44, justifyContent: 'center' },
+  back: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
   backText: { fontSize: 32, color: colors.text },
-  headerText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
+  headerText: { flexShrink: 1, textAlign: 'center', fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
   section: { fontSize: 11, fontWeight: '700', color: colors.textMuted, marginTop: 24, marginBottom: 10 },
   body: { fontSize: fontSizes.body, color: colors.text },
   muted: { fontSize: fontSizes.small, color: colors.textMuted, marginTop: 2 },
@@ -174,12 +163,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginTop: 8,
   },
-  segment: { flex: 1, paddingVertical: 11, alignItems: 'center' },
-  segmentText: { fontSize: fontSizes.small, fontWeight: '600', color: colors.text },
+  segment: { flex: 1, paddingVertical: 11, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  segmentText: { fontSize: fontSizes.small, fontWeight: '600', color: colors.text, textAlign: 'center' },
   primaryFill: { backgroundColor: colors.primary },
   onPrimary: { color: colors.onPrimary },
   preview: { backgroundColor: colors.card, borderRadius: 12, padding: 14, marginTop: 12 },
-  previewBig: { fontWeight: 'bold', color: colors.text },
+  previewBig: { fontSize: 28, fontWeight: 'bold', color: colors.text },
   langRow: { marginTop: 18 },
   langSwitch: {
     flexDirection: 'row',
@@ -189,7 +178,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginTop: 8,
   },
-  langItem: { flex: 1, paddingVertical: 11, alignItems: 'center' },
+  langItem: { flex: 1, paddingVertical: 11, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
+import { Text, TextInput } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import BottomTabs from '../components/BottomTabs';
 import { getTransactions, deleteTransaction } from '../logic/storage';
 import { formatRM } from '../logic/calculations';
+import { useTextScale } from '../textSize';
 import { formatDayTime } from '../utils/dates';
 
 const content = {
@@ -35,6 +37,7 @@ const content = {
 
 export default function HistoryScreen({ language, onTab }) {
   const t = content[language];
+  const scale = useTextScale();
   const [entries, setEntries] = useState(null); // null = still loading
   const [filter, setFilter] = useState(0);
   const [query, setQuery] = useState('');
@@ -107,7 +110,7 @@ export default function HistoryScreen({ language, onTab }) {
             <View style={styles.icon}>
               <Text>{entry.type === 'income' ? '↓' : '↑'}</Text>
             </View>
-            <View style={styles.entryText}>
+            <View style={[styles.entryText, { minWidth: 80 * scale }]}>
               <Text style={styles.entryTitle}>{entry.category}</Text>
               <Text style={styles.muted}>{formatDayTime(entry.date, language)}</Text>
             </View>
@@ -147,9 +150,11 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: 20,
     paddingVertical: 9,
+    paddingHorizontal: 4,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  chipText: { fontSize: fontSizes.small, fontWeight: '600', color: colors.text },
+  chipText: { fontSize: fontSizes.small, fontWeight: '600', color: colors.text, textAlign: 'center' },
   primaryFill: { backgroundColor: colors.primary, borderColor: colors.primary },
   onPrimary: { color: colors.onPrimary },
   empty: { textAlign: 'center', marginTop: 30 },
@@ -161,6 +166,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
     gap: 10,
+    flexWrap: 'wrap',
   },
   icon: {
     width: 36,
@@ -170,7 +176,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  entryText: { flex: 1 },
+  entryText: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   entryTitle: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
   tag: {
     fontSize: 10,
@@ -182,5 +188,5 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     overflow: 'hidden',
   },
-  amount: { fontSize: fontSizes.body, fontWeight: '700', color: colors.text },
+  amount: { fontSize: fontSizes.body, fontWeight: '700', color: colors.text, marginLeft: 'auto' },
 });

@@ -1,4 +1,5 @@
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Text } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import { formatRM } from '../logic/calculations';
 import { formatDateTime } from '../utils/dates';
@@ -53,7 +54,7 @@ export default function SavedScreen({ language, entry, onDashboard, onHistory })
   ];
 
   return (
-    <View style={styles.screen}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
       <View style={styles.check}>
         <Text style={styles.checkText}>✓</Text>
       </View>
@@ -64,7 +65,7 @@ export default function SavedScreen({ language, entry, onDashboard, onHistory })
         <Text style={styles.smallCaps}>{t.details}</Text>
         {rows.map(([label, value]) => (
           <View key={label} style={styles.row}>
-            <Text style={styles.muted}>{label}</Text>
+            <Text style={[styles.muted, styles.rowLabel]}>{label}</Text>
             <Text style={styles.value}>{value}</Text>
           </View>
         ))}
@@ -77,12 +78,13 @@ export default function SavedScreen({ language, entry, onDashboard, onHistory })
         <Text style={styles.buttonText}>{t.history}</Text>
       </Pressable>
       <Text style={[styles.muted, styles.foot]}>{t.foot}</Text>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 24, paddingTop: 110 },
+  screen: { flex: 1, backgroundColor: colors.background },
+  container: { paddingHorizontal: 24, paddingTop: 110, paddingBottom: 32 },
   check: {
     alignSelf: 'center',
     width: 72,
@@ -97,8 +99,9 @@ const styles = StyleSheet.create({
   muted: { fontSize: fontSizes.small, color: colors.textMuted, textAlign: 'center', marginTop: 6 },
   card: { backgroundColor: colors.card, borderRadius: 14, padding: 16, marginTop: 24 },
   smallCaps: { fontSize: 11, fontWeight: '700', color: colors.textMuted, textAlign: 'left' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
-  value: { fontSize: fontSizes.body, fontWeight: '700', color: colors.text },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginTop: 12 },
+  rowLabel: { flexShrink: 1, textAlign: 'left' },
+  value: { flexShrink: 1, textAlign: 'right', fontSize: fontSizes.body, fontWeight: '700', color: colors.text },
   button: {
     borderWidth: 1,
     borderColor: colors.primary,
@@ -108,7 +111,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   primaryButton: { backgroundColor: colors.primary, marginTop: 28 },
-  buttonText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
+  buttonText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text, textAlign: 'center' },
   onPrimary: { color: colors.onPrimary },
   foot: { marginTop: 16 },
 });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { getSettings, saveSettings } from './src/logic/storage';
+import { TEXT_SCALES, TextScaleContext } from './src/textSize';
 import WelcomeScreen from './src/screens/WelcomeScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import SignUpScreen from './src/screens/SignUpScreen';
@@ -18,16 +19,29 @@ export default function App() {
   const [language, setLanguage] = useState('EN');
   const [addType, setAddType] = useState('income');
   const [lastEntry, setLastEntry] = useState(null);
+  const [textSize, setTextSize] = useState('standard');
+  const [ready, setReady] = useState(false);
 
-  // Open the app in the language the user picked last time
-  // (screens use 'EN' / 'BM', storage keeps 'en' / 'bm')
+  // Open the app in the language and text size the user picked last time
+  // (screens use 'EN' / 'BM', storage keeps 'en' / 'bm').
+  // Nothing is shown until then, so text does not jump from small to big.
   useEffect(() => {
-    getSettings().then((settings) => setLanguage(settings.language === 'bm' ? 'BM' : 'EN'));
+    getSettings().then((settings) => {
+      setLanguage(settings.language === 'bm' ? 'BM' : 'EN');
+      setTextSize(settings.textSize);
+      setReady(true);
+    });
   }, []);
 
   const changeLanguage = (code) => {
     setLanguage(code);
     saveSettings({ language: code.toLowerCase() });
+  };
+
+  // size is 'standard' | 'large' | 'extraLarge'; every screen updates right away
+  const changeTextSize = (size) => {
+    setTextSize(size);
+    saveSettings({ textSize: size });
   };
 
   const goWelcome = () => setScreen('welcome');
@@ -40,8 +54,10 @@ export default function App() {
   };
   const goTab = (tab) => setScreen(tab);
 
+  if (!ready) return null;
+
   return (
-    <>
+    <TextScaleContext value={TEXT_SCALES[textSize] || 1}>
       <StatusBar style="dark" />
       {screen === 'welcome' && (
         <WelcomeScreen
@@ -118,9 +134,11 @@ export default function App() {
         <SettingsScreen
           language={language}
           setLanguage={changeLanguage}
+          textSize={textSize}
+          setTextSize={changeTextSize}
           onBack={() => setScreen('profile')}
         />
       )}
-    </>
+    </TextScaleContext>
   );
 }

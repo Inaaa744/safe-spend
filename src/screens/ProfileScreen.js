@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
+import { Text, TextInput } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import BottomTabs from '../components/BottomTabs';
 import { getSettings, saveSettings, getTransactions } from '../logic/storage';
@@ -217,8 +218,8 @@ const styles = StyleSheet.create({
   small: { borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 12 },
   smallText: { fontSize: fontSizes.small, fontWeight: '600', color: colors.primary },
   card: { backgroundColor: colors.card, borderRadius: 14, padding: 14, marginTop: 14 },
-  cardTop: { flexDirection: 'row', justifyContent: 'space-between' },
-  smallCaps: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
+  cardTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  smallCaps: { flexShrink: 1, fontSize: 11, fontWeight: '700', color: colors.textMuted },
   link: { fontSize: fontSizes.small, fontWeight: '700', color: colors.primary },
   work: { fontSize: 22, fontWeight: 'bold', color: colors.text, marginVertical: 6 },
   platformRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
@@ -252,10 +253,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
     paddingVertical: 16,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  menuText: { fontSize: fontSizes.body, color: colors.text },
+  menuText: { flexShrink: 1, fontSize: fontSizes.body, color: colors.text },
   chevron: { fontSize: 22, color: colors.textMuted },
 });

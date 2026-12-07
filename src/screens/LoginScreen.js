@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Text, TextInput } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import { checkPin, hasPin } from '../logic/storage';
 import { validatePhone, validatePin } from '../logic/validation';
@@ -167,9 +168,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   container: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 60, paddingBottom: 32 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },
-  back: { width: 44, height: 44, justifyContent: 'center' },
+  back: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
   backText: { fontSize: 32, color: colors.text },
-  headerText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
+  headerText: { flexShrink: 1, textAlign: 'center', fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
   title: { fontSize: 24, fontWeight: 'bold', color: colors.text },
   muted: { fontSize: fontSizes.body, color: colors.textMuted, marginTop: 6 },
   label: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text, marginTop: 20, marginBottom: 8 },
@@ -182,7 +183,7 @@ const styles = StyleSheet.create({
   link: { color: colors.primary, fontWeight: '700', textDecorationLine: 'underline' },
   button: { borderWidth: 1, borderColor: colors.primary, borderRadius: 10, paddingVertical: 15, alignItems: 'center', marginTop: 8 },
   primaryButton: { backgroundColor: colors.primary },
-  buttonText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
+  buttonText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text, textAlign: 'center' },
   onPrimary: { color: colors.onPrimary },
   or: { textAlign: 'center', color: colors.textMuted, marginTop: 12 },
   secure: { fontSize: fontSizes.small, color: colors.textMuted, textAlign: 'center', marginTop: 16 },
