@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { colors, fontSizes } from '../theme';
 import BottomTabs from '../components/BottomTabs';
-import { sampleOverview } from '../sampleData';
+import { getTransactions } from '../logic/storage';
+import { getSafeToSpend, formatRM } from '../logic/calculations';
 
 const content = {
   EN: {
@@ -9,7 +11,7 @@ const content = {
     sub: 'A summary of your recorded transactions.',
     income: 'TOTAL INCOME',
     expenses: 'TOTAL EXPENSES',
-    safe: 'SAFE TO SPEND',
+    safe: 'SAFE TO SPEND TODAY',
     vs: 'Income vs Expenses',
     incomeLabel: 'Income',
     expenseLabel: 'Expenses',
@@ -23,7 +25,7 @@ const content = {
     sub: 'Ringkasan transaksi yang direkodkan.',
     income: 'JUMLAH PENDAPATAN',
     expenses: 'JUMLAH BELANJA',
-    safe: 'SELAMAT DIBELANJAKAN',
+    safe: 'SELAMAT DIBELANJAKAN HARI INI',
     vs: 'Pendapatan vs Belanja',
     incomeLabel: 'Pendapatan',
     expenseLabel: 'Belanja',
@@ -34,14 +36,44 @@ const content = {
   },
 };
 
-const money = (value) =>
-  'RM ' + value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// formatRM, but shows "- RM 5.00" instead of "RM -5.00"
+const money = (value) => (value < 0 ? '- ' + formatRM(-value) : formatRM(value));
+
+// Add up all saved transactions
+function getTotals(transactions) {
+  const totals = { income: 0, expenses: 0, work: 0, personal: 0 };
+  transactions.forEach((entry) => {
+    if (entry.type === 'income') {
+      totals.income += entry.amount;
+    } else {
+      totals.expenses += entry.amount;
+      // Same rule as calculations.js: anything not marked work counts as personal
+      if (entry.kind === 'work') totals.work += entry.amount;
+      else totals.personal += entry.amount;
+    }
+  });
+  return totals;
+}
 
 export default function OverviewScreen({ language, onTab, onSplit }) {
   const t = content[language];
-  const o = sampleOverview;
-  const incomeWidth = '100%';
-  const expenseWidth = Math.round((o.expenses / o.income) * 100) + '%';
+  const [totals, setTotals] = useState(getTotals([]));
+  const [safe, setSafe] = useState(0);
+
+  // Runs every time Overview is opened. Safe to Spend comes from the same
+  // function as Home, so both screens always show the same amount.
+  useEffect(() => {
+    Promise.all([getTransactions(), getSafeToSpend()]).then(([list, summary]) => {
+      setTotals(getTotals(list));
+      setSafe(summary.safeToSpend);
+    });
+  }, []);
+
+  // The bigger of the two fills the whole bar
+  const biggest = Math.max(totals.income, totals.expenses);
+  const width = (value) => (biggest > 0 ? Math.round((value / biggest) * 100) : 0) + '%';
+  const incomeWidth = width(totals.income);
+  const expenseWidth = width(totals.expenses);
 
   return (
     <View style={styles.screen}>
@@ -51,17 +83,17 @@ export default function OverviewScreen({ language, onTab, onSplit }) {
 
         <View style={styles.hero}>
           <Text style={styles.smallCaps}>{t.income}</Text>
-          <Text style={styles.big}>{money(o.income)}</Text>
+          <Text style={styles.big}>{money(totals.income)}</Text>
         </View>
 
         <View style={styles.two}>
           <View style={styles.box}>
             <Text style={styles.smallCaps}>{t.expenses}</Text>
-            <Text style={styles.value}>{money(o.expenses)}</Text>
+            <Text style={styles.value}>{money(totals.expenses)}</Text>
           </View>
           <View style={styles.box}>
             <Text style={styles.smallCaps}>{t.safe}</Text>
-            <Text style={styles.value}>{money(o.safe)}</Text>
+            <Text style={[styles.value, safe < 0 && styles.danger]}>{money(safe)}</Text>
           </View>
         </View>
 
@@ -80,11 +112,11 @@ export default function OverviewScreen({ language, onTab, onSplit }) {
         <Text style={styles.section}>{t.breakdown}</Text>
         <View style={styles.rowBetween}>
           <Text style={styles.body}>{t.work}</Text>
-          <Text style={styles.bold}>{money(o.work)}</Text>
+          <Text style={styles.bold}>{money(totals.work)}</Text>
         </View>
         <View style={styles.rowBetween}>
           <Text style={styles.body}>{t.personal}</Text>
-          <Text style={styles.bold}>{money(o.personal)}</Text>
+          <Text style={styles.bold}>{money(totals.personal)}</Text>
         </View>
 
         <Pressable style={styles.button} onPress={onSplit}>
@@ -108,6 +140,7 @@ const styles = StyleSheet.create({
   two: { flexDirection: 'row', gap: 10, marginTop: 10 },
   box: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12 },
   value: { fontSize: 20, fontWeight: 'bold', color: colors.text, marginTop: 4 },
+  danger: { color: colors.danger },
   section: { fontSize: fontSizes.body, fontWeight: 'bold', color: colors.text, marginTop: 22, marginBottom: 8 },
   panel: { backgroundColor: colors.card, borderRadius: 14, padding: 14 },
   barLabel: { fontSize: fontSizes.small, color: colors.textMuted, marginBottom: 4 },
