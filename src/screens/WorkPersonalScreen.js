@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Text } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import { getTransactions, updateTransaction } from '../logic/storage';
 import { getSafeToSpend, formatRM } from '../logic/calculations';
@@ -172,9 +173,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   container: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 32 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  back: { width: 44, height: 44, justifyContent: 'center' },
+  back: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
   backText: { fontSize: 32, color: colors.text },
-  headerText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
+  headerText: { flexShrink: 1, textAlign: 'center', fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
   hero: {
     backgroundColor: colors.card,
     borderRadius: 14,
@@ -183,7 +184,7 @@ const styles = StyleSheet.create({
     padding: 16,
     marginTop: 8,
   },
-  smallCaps: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
+  smallCaps: { flexShrink: 1, fontSize: 11, fontWeight: '700', color: colors.textMuted },
   big: { fontSize: 36, fontWeight: 'bold', color: colors.text, marginTop: 2 },
   muted: { fontSize: fontSizes.small, color: colors.textMuted },
   bar: { flexDirection: 'row', height: 14, borderRadius: 7, overflow: 'hidden', marginTop: 14, marginBottom: 10 },
@@ -194,11 +195,12 @@ const styles = StyleSheet.create({
   segSafe: { backgroundColor: colors.primary },
   legend: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
   dot: { width: 12, height: 12, borderRadius: 6, marginRight: 8 },
-  legendText: { flex: 1, fontSize: fontSizes.small, color: colors.text },
+  legendText: { flex: 1, marginRight: 8, fontSize: fontSizes.small, color: colors.text },
   legendValue: { fontSize: fontSizes.small, fontWeight: '700', color: colors.text },
   listHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: 12,
     marginTop: 22,
     paddingBottom: 6,
     borderBottomWidth: 1,
@@ -208,14 +210,15 @@ const styles = StyleSheet.create({
   item: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 10,
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
   itemText: { flex: 1 },
   itemTitle: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
-  move: { borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 10 },
-  moveText: { fontSize: fontSizes.small, fontWeight: '600', color: colors.primary },
+  move: { maxWidth: '50%', borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 10 },
+  moveText: { fontSize: fontSizes.small, fontWeight: '600', color: colors.primary, textAlign: 'center' },
   disabled: { opacity: 0.4 },
   none: { paddingVertical: 12 },
   note: { marginTop: 20, lineHeight: 20 },

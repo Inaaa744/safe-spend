@@ -1,4 +1,5 @@
-import { View, Text, Pressable, ScrollView, Image, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, Image, StyleSheet } from 'react-native';
+import { Text } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 
 const content = {
@@ -150,6 +151,7 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.body,
     fontWeight: '600',
     color: colors.text,
+    textAlign: 'center',
   },
   secure: {
     fontSize: fontSizes.small,

@@ -1,4 +1,5 @@
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
+import { Text } from './ScaledText';
 import { colors, fontSizes } from '../theme';
 
 const tabs = {
@@ -33,9 +34,9 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
     paddingTop: 8,
   },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 4 },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 4, paddingHorizontal: 2 },
   icon: { fontSize: 20 },
-  label: { fontSize: fontSizes.small, color: colors.textMuted, marginTop: 2 },
+  label: { fontSize: fontSizes.small, color: colors.textMuted, marginTop: 2, textAlign: 'center' },
   active: { color: colors.primary, fontWeight: '700' },
   line: { width: 24, height: 3, borderRadius: 2, backgroundColor: colors.primary, marginTop: 4 },
 });

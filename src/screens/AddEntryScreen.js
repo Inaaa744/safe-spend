@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Text } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import Keypad from '../components/Keypad';
 import { addTransaction, getTransactions } from '../logic/storage';
@@ -215,9 +216,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   container: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 12 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  back: { width: 44, height: 44, justifyContent: 'center' },
+  back: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
   backText: { fontSize: 32, color: colors.text },
-  headerText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
+  headerText: { flexShrink: 1, textAlign: 'center', fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
   toggle: {
     flexDirection: 'row',
     borderWidth: 1,
@@ -226,8 +227,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginTop: 8,
   },
-  toggleItem: { flex: 1, paddingVertical: 12, alignItems: 'center' },
-  toggleText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
+  toggleItem: { flex: 1, paddingVertical: 12, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  toggleText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text, textAlign: 'center' },
   primaryFill: { backgroundColor: colors.primary, borderColor: colors.primary },
   onPrimary: { color: colors.onPrimary },
   center: { textAlign: 'center', color: colors.textMuted, marginTop: 16 },
@@ -241,7 +242,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     marginTop: 8,
   },
-  sameText: { fontSize: fontSizes.small, color: colors.text },
+  sameText: { fontSize: fontSizes.small, color: colors.text, textAlign: 'center' },
   label: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text, marginTop: 16, marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
@@ -259,7 +260,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: 10,
     paddingVertical: 12,
+    paddingHorizontal: 6,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   help: { fontSize: fontSizes.small, color: colors.textMuted, marginTop: 6 },
   keypad: { marginTop: 18 },
@@ -267,5 +270,5 @@ const styles = StyleSheet.create({
   save: { backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 15, alignItems: 'center' },
   disabled: { opacity: 0.4 },
   error: { fontSize: fontSizes.small, color: colors.danger, textAlign: 'center', marginBottom: 8 },
-  saveText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.onPrimary },
+  saveText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.onPrimary, textAlign: 'center' },
 });

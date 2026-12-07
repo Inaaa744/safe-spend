@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Text } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import BottomTabs from '../components/BottomTabs';
 import { getTransactions } from '../logic/storage';
@@ -150,11 +151,12 @@ const styles = StyleSheet.create({
   rowBetween: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: 12,
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  body: { fontSize: fontSizes.body, color: colors.text },
+  body: { flexShrink: 1, fontSize: fontSizes.body, color: colors.text },
   bold: { fontSize: fontSizes.body, fontWeight: '700', color: colors.text },
   button: {
     borderWidth: 1,
@@ -164,5 +166,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 20,
   },
-  buttonText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
+  buttonText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text, textAlign: 'center' },
 });

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, Switch, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, Switch, StyleSheet } from 'react-native';
+import { Text, TextInput } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import { setPin as savePin, saveSettings } from '../logic/storage';
 import { validatePhone, validatePin } from '../logic/validation';
@@ -154,7 +155,7 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
           secureTextEntry={!showPin}
           maxLength={6}
         />
-        <Pressable onPress={() => setShowPin(!showPin)}>
+        <Pressable onPress={() => setShowPin(!showPin)} style={styles.showButton}>
           <Text style={styles.link}>{showPin ? t.hide : t.show}</Text>
         </Pressable>
       </View>
@@ -212,15 +213,16 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   container: { paddingHorizontal: 24, paddingTop: 60, paddingBottom: 32 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  back: { width: 44, height: 44, justifyContent: 'center' },
+  back: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
   backText: { fontSize: 32, color: colors.text },
-  headerText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
+  headerText: { flexShrink: 1, textAlign: 'center', fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
   title: { fontSize: 22, fontWeight: 'bold', color: colors.text },
   label: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text, marginTop: 18, marginBottom: 8 },
   inputBox: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 14 },
   row: { flexDirection: 'row', alignItems: 'center' },
   input: { flex: 1, paddingVertical: 14, fontSize: fontSizes.body, color: colors.text },
   prefix: { fontSize: fontSizes.body, color: colors.text, marginRight: 12 },
+  showButton: { paddingVertical: 12, paddingLeft: 12 },
   link: { color: colors.primary, fontWeight: '700', textDecorationLine: 'underline' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 20, paddingVertical: 10, paddingHorizontal: 14 },
@@ -231,7 +233,7 @@ const styles = StyleSheet.create({
   lockRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 10, padding: 14, marginTop: 18 },
   lockText: { flex: 1, fontSize: fontSizes.body, color: colors.text },
   button: { backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 15, alignItems: 'center', marginTop: 20 },
-  buttonText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.onPrimary },
+  buttonText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.onPrimary, textAlign: 'center' },
   bottom: { textAlign: 'center', color: colors.text, marginTop: 16 },
   inputError: { borderColor: colors.danger },
   error: { fontSize: fontSizes.small, color: colors.danger, marginTop: 6 },
