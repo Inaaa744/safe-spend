@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
+import { getSettings, saveSettings } from './src/logic/storage';
 import WelcomeScreen from './src/screens/WelcomeScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import SignUpScreen from './src/screens/SignUpScreen';
@@ -18,6 +19,17 @@ export default function App() {
   const [addType, setAddType] = useState('income');
   const [lastEntry, setLastEntry] = useState(null);
 
+  // Open the app in the language the user picked last time
+  // (screens use 'EN' / 'BM', storage keeps 'en' / 'bm')
+  useEffect(() => {
+    getSettings().then((settings) => setLanguage(settings.language === 'bm' ? 'BM' : 'EN'));
+  }, []);
+
+  const changeLanguage = (code) => {
+    setLanguage(code);
+    saveSettings({ language: code.toLowerCase() });
+  };
+
   const goWelcome = () => setScreen('welcome');
   const goLogin = () => setScreen('login');
   const goSignUp = () => setScreen('signup');
@@ -34,7 +46,7 @@ export default function App() {
       {screen === 'welcome' && (
         <WelcomeScreen
           language={language}
-          setLanguage={setLanguage}
+          setLanguage={changeLanguage}
           onLogin={goLogin}
           onSignUp={goSignUp}
         />
@@ -105,7 +117,7 @@ export default function App() {
       {screen === 'settings' && (
         <SettingsScreen
           language={language}
-          setLanguage={setLanguage}
+          setLanguage={changeLanguage}
           onBack={() => setScreen('profile')}
         />
       )}

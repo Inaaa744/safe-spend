@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { colors, fontSizes } from '../theme';
 import Keypad from '../components/Keypad';
+import { addTransaction, getTransactions } from '../logic/storage';
+import { validateEntry } from '../logic/validation';
+import { formatRM } from '../logic/calculations';
 
 const content = {
   EN: {
@@ -9,7 +12,7 @@ const content = {
     expense: '- Expense',
     amountEarned: 'Amount earned',
     amountSpent: 'Amount spent',
-    same: 'Same as last time: RM 40.00 (GrabFood)',
+    same: 'Same as last time:',
     from: 'Where is it from?',
     sources: ['GrabFood', 'Foodpanda', 'Customer sale', 'Tips', 'Other'],
     forWhat: 'Is this for work or personal?',
@@ -21,13 +24,14 @@ const content = {
     saveIncome: 'Save income',
     saveExpense: 'Save expense',
     title: ['Add Income', 'Add Expense'],
+    saveFailed: 'Could not save. Please try again.',
   },
   BM: {
     income: '+ Pendapatan',
     expense: '- Belanja',
     amountEarned: 'Jumlah diterima',
     amountSpent: 'Jumlah dibelanjakan',
-    same: 'Sama seperti kali lepas: RM 40.00 (GrabFood)',
+    same: 'Sama seperti kali lepas:',
     from: 'Dari mana?',
     sources: ['GrabFood', 'Foodpanda', 'Jualan pelanggan', 'Tip', 'Lain-lain'],
     forWhat: 'Untuk kerja atau peribadi?',
@@ -39,6 +43,7 @@ const content = {
     saveIncome: 'Simpan pendapatan',
     saveExpense: 'Simpan belanja',
     title: ['Tambah Pendapatan', 'Tambah Belanja'],
+    saveFailed: 'Tidak dapat disimpan. Sila cuba lagi.',
   },
 };
 
@@ -49,20 +54,60 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
   const [source, setSource] = useState(0);
   const [kind, setKind] = useState('work');
   const [category, setCategory] = useState(0);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [lastIncome, setLastIncome] = useState(null);
 
   const isIncome = type === 'income';
-  const value = parseFloat(amount);
-  const canSave = !isNaN(value) && value > 0;
 
-  const save = () => {
-    if (!canSave) return;
-    onSave({
+  // Find the newest saved income for the "Same as last time" shortcut
+  useEffect(() => {
+    getTransactions().then((list) => {
+      setLastIncome(list.find((entry) => entry.type === 'income') || null);
+    });
+  }, []);
+
+  const changeAmount = (value) => {
+    setAmount(value);
+    setError('');
+  };
+
+  const changeType = (value) => {
+    setType(value);
+    setError('');
+  };
+
+  const fillLastIncome = () => {
+    changeAmount(String(lastIncome.amount));
+    const index = t.sources.indexOf(lastIncome.category);
+    if (index !== -1) setSource(index);
+  };
+
+  const save = async () => {
+    if (saving) return;
+    const entry = {
       type,
       kind: isIncome ? null : kind,
-      amount: value,
+      // "12." from the keypad means 12
+      amount: amount.endsWith('.') ? amount.slice(0, -1) : amount,
       category: isIncome ? t.sources[source] : t.categories[category],
-      time: new Date(),
-    });
+    };
+
+    // Check first; only save when the entry is valid
+    const check = validateEntry(entry);
+    if (!check.isValid) {
+      setError(check.message);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const saved = await addTransaction(entry);
+      onSave(saved);
+    } catch {
+      setError(t.saveFailed);
+      setSaving(false);
+    }
   };
 
   const chips = (items, selected, setSelected) => (
@@ -96,13 +141,13 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
         <View style={styles.toggle}>
           <Pressable
             style={[styles.toggleItem, isIncome && styles.primaryFill]}
-            onPress={() => setType('income')}
+            onPress={() => changeType('income')}
           >
             <Text style={[styles.toggleText, isIncome && styles.onPrimary]}>{t.income}</Text>
           </Pressable>
           <Pressable
             style={[styles.toggleItem, !isIncome && styles.primaryFill]}
-            onPress={() => setType('expense')}
+            onPress={() => changeType('expense')}
           >
             <Text style={[styles.toggleText, !isIncome && styles.onPrimary]}>{t.expense}</Text>
           </Pressable>
@@ -116,9 +161,13 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
 
         {isIncome ? (
           <>
-            <Pressable style={styles.same} onPress={() => setAmount('40')}>
-              <Text style={styles.sameText}>↻ {t.same}</Text>
-            </Pressable>
+            {lastIncome && (
+              <Pressable style={styles.same} onPress={fillLastIncome}>
+                <Text style={styles.sameText}>
+                  ↻ {t.same} {formatRM(lastIncome.amount)} ({lastIncome.category})
+                </Text>
+              </Pressable>
+            )}
             <Text style={styles.label}>{t.from}</Text>
             {chips(t.sources, source, setSource)}
           </>
@@ -148,16 +197,13 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
         )}
 
         <View style={styles.keypad}>
-          <Keypad value={amount} onChange={setAmount} />
+          <Keypad value={amount} onChange={changeAmount} />
         </View>
       </ScrollView>
 
       <View style={styles.footer}>
-        <Pressable
-          style={[styles.save, !canSave && styles.disabled]}
-          onPress={save}
-          disabled={!canSave}
-        >
+        {error !== '' && <Text style={styles.error}>{error}</Text>}
+        <Pressable style={[styles.save, saving && styles.disabled]} onPress={save} disabled={saving}>
           <Text style={styles.saveText}>{isIncome ? t.saveIncome : t.saveExpense}</Text>
         </Pressable>
       </View>
@@ -220,5 +266,6 @@ const styles = StyleSheet.create({
   footer: { paddingHorizontal: 20, paddingBottom: 28, paddingTop: 8, backgroundColor: colors.background },
   save: { backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 15, alignItems: 'center' },
   disabled: { opacity: 0.4 },
+  error: { fontSize: fontSizes.small, color: colors.danger, textAlign: 'center', marginBottom: 8 },
   saveText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.onPrimary },
 });

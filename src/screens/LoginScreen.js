@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { colors, fontSizes } from '../theme';
+import { checkPin, hasPin } from '../logic/storage';
+import { validatePhone, validatePin } from '../logic/validation';
 
 const content = {
   EN: {
@@ -20,6 +22,10 @@ const content = {
     secure: 'Your records are protected by your PIN',
     newUser: 'New to Safe Spend? ',
     create: 'Create an account',
+    noAccount: 'No account on this phone yet. Please create an account first.',
+    phoneError: 'Enter a phone number with 9 or 10 digits.',
+    pinError: 'Enter your 6-digit PIN.',
+    wrongPin: 'Wrong PIN. Please try again.',
   },
   BM: {
     header: 'Log Masuk',
@@ -38,6 +44,10 @@ const content = {
     secure: 'Rekod anda dilindungi oleh PIN anda',
     newUser: 'Baru di Safe Spend? ',
     create: 'Buat akaun',
+    noAccount: 'Belum ada akaun di telefon ini. Sila buat akaun dahulu.',
+    phoneError: 'Masukkan nombor telefon 9 atau 10 digit.',
+    pinError: 'Masukkan PIN 6 digit anda.',
+    wrongPin: 'PIN salah. Sila cuba lagi.',
   },
 };
 
@@ -45,7 +55,30 @@ export default function LoginScreen({ language, onBack, onSignUp, onEnter }) {
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [showPin, setShowPin] = useState(false);
+  const [error, setError] = useState('');
+  const [checking, setChecking] = useState(false);
   const t = content[language];
+
+  const logIn = async () => {
+    if (checking) return;
+    if (!validatePhone(phone)) return setError(t.phoneError);
+    if (!validatePin(pin)) return setError(t.pinError);
+
+    setChecking(true);
+    try {
+      if (!(await hasPin())) {
+        setError(t.noAccount);
+      } else if (await checkPin(pin)) {
+        onEnter();
+        return;
+      } else {
+        setError(t.wrongPin);
+        setPin('');
+      }
+    } finally {
+      setChecking(false);
+    }
+  };
 
   return (
     <ScrollView
@@ -70,7 +103,10 @@ export default function LoginScreen({ language, onBack, onSignUp, onEnter }) {
         <TextInput
           style={styles.input}
           value={phone}
-          onChangeText={(value) => setPhone(value.replace(/[^0-9]/g, ''))}
+          onChangeText={(value) => {
+            setPhone(value.replace(/[^0-9]/g, ''));
+            setError('');
+          }}
           placeholder="12 345 6789"
           placeholderTextColor={colors.textMuted}
           keyboardType="number-pad"
@@ -84,7 +120,10 @@ export default function LoginScreen({ language, onBack, onSignUp, onEnter }) {
         <TextInput
           style={styles.input}
           value={pin}
-          onChangeText={(value) => setPin(value.replace(/[^0-9]/g, ''))}
+          onChangeText={(value) => {
+            setPin(value.replace(/[^0-9]/g, ''));
+            setError('');
+          }}
           placeholder="••••••"
           placeholderTextColor={colors.textMuted}
           keyboardType="number-pad"
@@ -101,7 +140,12 @@ export default function LoginScreen({ language, onBack, onSignUp, onEnter }) {
         <Text style={styles.link}>{t.forgot}</Text>
       </Pressable>
 
-      <Pressable style={[styles.button, styles.primaryButton]} onPress={onEnter}>
+      {error !== '' && <Text style={styles.error}>{error}</Text>}
+      <Pressable
+        style={[styles.button, styles.primaryButton, checking && styles.disabled]}
+        onPress={logIn}
+        disabled={checking}
+      >
         <Text style={[styles.buttonText, styles.onPrimary]}>{t.login}</Text>
       </Pressable>
       <Text style={styles.or}>{t.or}</Text>
@@ -144,4 +188,6 @@ const styles = StyleSheet.create({
   secure: { fontSize: fontSizes.small, color: colors.textMuted, textAlign: 'center', marginTop: 16 },
   spacer: { flex: 1, minHeight: 24 },
   bottom: { textAlign: 'center', color: colors.text },
+  error: { fontSize: fontSizes.small, color: colors.danger, textAlign: 'center', marginBottom: 8 },
+  disabled: { opacity: 0.4 },
 });

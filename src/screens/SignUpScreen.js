@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, Switch, StyleSheet } from 'react-native';
 import { colors, fontSizes } from '../theme';
+import { setPin as savePin, saveSettings } from '../logic/storage';
+import { validatePhone, validatePin } from '../logic/validation';
 
 const content = {
   EN: {
@@ -21,6 +23,10 @@ const content = {
     create: 'Create account',
     have: 'Already have an account? ',
     login: 'Log in',
+    phoneError: 'Enter a phone number with 9 or 10 digits.',
+    pinError: 'Your PIN must be exactly 6 numbers.',
+    fixErrors: 'Please fix the items marked in red.',
+    saveFailed: 'Could not create your account. Please try again.',
   },
   BM: {
     header: 'Buat akaun',
@@ -40,6 +46,10 @@ const content = {
     create: 'Buat akaun',
     have: 'Sudah ada akaun? ',
     login: 'Log masuk',
+    phoneError: 'Masukkan nombor telefon 9 atau 10 digit.',
+    pinError: 'PIN mesti tepat 6 nombor.',
+    fixErrors: 'Sila betulkan ruangan bertanda merah.',
+    saveFailed: 'Tidak dapat buat akaun. Sila cuba lagi.',
   },
 };
 
@@ -51,8 +61,39 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
   const [job, setJob] = useState(null);
   const [bills, setBills] = useState('');
   const [appLock, setAppLock] = useState(true);
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
   const t = content[language];
   const digitsOnly = (value) => value.replace(/[^0-9]/g, '');
+
+  const createAccount = async () => {
+    if (saving) return;
+
+    // Check phone and PIN first
+    const found = {};
+    if (!validatePhone(phone)) found.phone = t.phoneError;
+    if (!validatePin(pin)) found.pin = t.pinError;
+    if (Object.keys(found).length > 0) {
+      setErrors(found);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await savePin(pin);
+      // Name, phone and work are kept with the other settings so Home and Profile can show them
+      await saveSettings({
+        name: name.trim(),
+        phone,
+        job: job === null ? '' : t.jobs[job],
+        monthlyBills: Number(bills) || 0,
+      });
+      onEnter();
+    } catch {
+      setErrors({ form: t.saveFailed });
+      setSaving(false);
+    }
+  };
 
   return (
     <ScrollView
@@ -81,25 +122,32 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
       />
 
       <Text style={styles.label}>{t.phone}</Text>
-      <View style={[styles.inputBox, styles.row]}>
+      <View style={[styles.inputBox, styles.row, errors.phone && styles.inputError]}>
         <Text style={styles.prefix}>+60</Text>
         <TextInput
           style={styles.input}
           value={phone}
-          onChangeText={(value) => setPhone(digitsOnly(value))}
+          onChangeText={(value) => {
+            setPhone(digitsOnly(value));
+            setErrors({ ...errors, phone: undefined });
+          }}
           placeholder="12 345 6789"
           placeholderTextColor={colors.textMuted}
           keyboardType="number-pad"
           maxLength={10}
         />
       </View>
+      {errors.phone && <Text style={styles.error}>{errors.phone}</Text>}
 
       <Text style={styles.label}>{t.pin}</Text>
-      <View style={[styles.inputBox, styles.row]}>
+      <View style={[styles.inputBox, styles.row, errors.pin && styles.inputError]}>
         <TextInput
           style={styles.input}
           value={pin}
-          onChangeText={(value) => setPin(digitsOnly(value))}
+          onChangeText={(value) => {
+            setPin(digitsOnly(value));
+            setErrors({ ...errors, pin: undefined });
+          }}
           placeholder="••••••"
           placeholderTextColor={colors.textMuted}
           keyboardType="number-pad"
@@ -110,6 +158,7 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
           <Text style={styles.link}>{showPin ? t.hide : t.show}</Text>
         </Pressable>
       </View>
+      {errors.pin && <Text style={styles.error}>{errors.pin}</Text>}
 
       <Text style={styles.label}>{t.work}</Text>
       <View style={styles.chips}>
@@ -140,7 +189,15 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
         <Switch value={appLock} onValueChange={setAppLock} trackColor={{ true: colors.primary }} />
       </View>
 
-      <Pressable style={styles.button} onPress={onEnter}>
+      {(errors.phone || errors.pin) && (
+        <Text style={[styles.error, styles.formError]}>{t.fixErrors}</Text>
+      )}
+      {errors.form && <Text style={[styles.error, styles.formError]}>{errors.form}</Text>}
+      <Pressable
+        style={[styles.button, saving && styles.disabled]}
+        onPress={createAccount}
+        disabled={saving}
+      >
         <Text style={styles.buttonText}>{t.create}</Text>
       </Pressable>
       <Text style={styles.bottom}>
@@ -176,4 +233,8 @@ const styles = StyleSheet.create({
   button: { backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 15, alignItems: 'center', marginTop: 20 },
   buttonText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.onPrimary },
   bottom: { textAlign: 'center', color: colors.text, marginTop: 16 },
+  inputError: { borderColor: colors.danger },
+  error: { fontSize: fontSizes.small, color: colors.danger, marginTop: 6 },
+  formError: { textAlign: 'center', marginTop: 16 },
+  disabled: { opacity: 0.4 },
 });

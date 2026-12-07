@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { colors, fontSizes } from '../theme';
-import { sampleSplit } from '../sampleData';
+import { getTransactions, updateTransaction } from '../logic/storage';
+import { getSafeToSpend, formatRM } from '../logic/calculations';
+import { isToday, formatTime } from '../utils/dates';
 
 const content = {
   EN: {
@@ -16,6 +18,7 @@ const content = {
     personalList: 'PERSONAL',
     toPersonal: 'Move to Personal',
     toWork: 'Move to Work',
+    none: 'Nothing here today.',
     note: 'Something in the wrong group? Move it. The expense is kept, and your Safe-to-Spend stays the same because all expenses are counted.',
   },
   BM: {
@@ -30,47 +33,85 @@ const content = {
     personalList: 'PERIBADI',
     toPersonal: 'Pindah ke Peribadi',
     toWork: 'Pindah ke Kerja',
+    none: 'Tiada apa-apa hari ini.',
     note: 'Salah kumpulan? Pindahkan. Belanja kekal direkod, dan jumlah Selamat Dibelanjakan tidak berubah kerana semua belanja dikira.',
   },
 };
 
-const money = (value) => 'RM ' + value.toFixed(2);
-const sum = (list) => list.reduce((total, item) => total + item.amount, 0);
+// formatRM, but shows "- RM 5.00" instead of "RM -5.00"
+const money = (value) => (value < 0 ? '- ' + formatRM(-value) : formatRM(value));
+
+const emptySummary = {
+  earned: 0,
+  workCosts: 0,
+  personalSpent: 0,
+  billsSetAside: 0,
+  keptFromWork: 0,
+  safeToSpend: 0,
+};
 
 export default function WorkPersonalScreen({ language, onBack }) {
   const t = content[language];
-  const [work, setWork] = useState(sampleSplit.work);
-  const [personal, setPersonal] = useState(sampleSplit.personal);
+  const [summary, setSummary] = useState(emptySummary);
+  const [work, setWork] = useState([]);
+  const [personal, setPersonal] = useState([]);
+  const [moving, setMoving] = useState(false);
 
-  const workTotal = sum(work);
-  const personalTotal = sum(personal);
-  const earned = sampleSplit.earned;
-  const bills = sampleSplit.bills;
-  const safe = earned - workTotal - personalTotal - bills;
+  // Load today's numbers and today's expenses
+  const load = () =>
+    Promise.all([getSafeToSpend(), getTransactions()]).then(([todaySummary, list]) => {
+      const expenses = list.filter((entry) => entry.type === 'expense' && isToday(entry.date));
+      setSummary(todaySummary);
+      setWork(expenses.filter((entry) => entry.kind === 'work'));
+      setPersonal(expenses.filter((entry) => entry.kind !== 'work'));
+    });
+
+  // Runs every time this screen is opened
+  useEffect(() => {
+    load();
+  }, []);
+
+  const workTotal = summary.workCosts;
+  const personalTotal = summary.personalSpent;
+  const earned = summary.earned;
+  const bills = summary.billsSetAside;
+  const safe = summary.safeToSpend;
   const share = (value) => ({ flex: Math.max(value, 0.001) });
 
-  const move = (item, toPersonal) => {
-    if (toPersonal) {
-      setWork(work.filter((x) => x.id !== item.id));
-      setPersonal([...personal, item]);
-    } else {
-      setPersonal(personal.filter((x) => x.id !== item.id));
-      setWork([...work, item]);
+  // Save the new group, then reload so every number on screen is up to date
+  const move = async (item, toPersonal) => {
+    if (moving) return;
+    setMoving(true);
+    try {
+      await updateTransaction(item.id, { kind: toPersonal ? 'personal' : 'work' });
+      await load();
+    } finally {
+      setMoving(false);
     }
   };
 
   const list = (items, toPersonal) =>
-    items.map((item) => (
-      <View key={item.id} style={styles.item}>
-        <View style={styles.itemText}>
-          <Text style={styles.itemTitle}>{item.title}</Text>
-          <Text style={styles.muted}>{item.sub}</Text>
+    items.length === 0 ? (
+      <Text style={[styles.muted, styles.none]}>{t.none}</Text>
+    ) : (
+      items.map((item) => (
+        <View key={item.id} style={styles.item}>
+          <View style={styles.itemText}>
+            <Text style={styles.itemTitle}>{item.category}</Text>
+            <Text style={styles.muted}>
+              {formatRM(item.amount)} · {formatTime(item.date)}
+            </Text>
+          </View>
+          <Pressable
+            style={[styles.move, moving && styles.disabled]}
+            onPress={() => move(item, toPersonal)}
+            disabled={moving}
+          >
+            <Text style={styles.moveText}>{toPersonal ? t.toPersonal : t.toWork}</Text>
+          </Pressable>
         </View>
-        <Pressable style={styles.move} onPress={() => move(item, toPersonal)}>
-          <Text style={styles.moveText}>{toPersonal ? t.toPersonal : t.toWork}</Text>
-        </Pressable>
-      </View>
-    ));
+      ))
+    );
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
@@ -84,7 +125,7 @@ export default function WorkPersonalScreen({ language, onBack }) {
 
       <View style={styles.hero}>
         <Text style={styles.smallCaps}>{t.safeFromWork}</Text>
-        <Text style={styles.big}>{money(earned - workTotal)}</Text>
+        <Text style={styles.big}>{money(summary.keptFromWork)}</Text>
         <Text style={styles.muted}>
           {t.earned} {money(earned)} − {t.workCosts.toLowerCase()} {money(workTotal)}
         </Text>
@@ -175,5 +216,7 @@ const styles = StyleSheet.create({
   itemTitle: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
   move: { borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 10 },
   moveText: { fontSize: fontSizes.small, fontWeight: '600', color: colors.primary },
+  disabled: { opacity: 0.4 },
+  none: { paddingVertical: 12 },
   note: { marginTop: 20, lineHeight: 20 },
 });

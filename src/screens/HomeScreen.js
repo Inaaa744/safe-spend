@@ -1,32 +1,34 @@
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, Text, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
 import { colors, fontSizes } from '../theme';
 import BottomTabs from '../components/BottomTabs';
-
-// Angka contoh. Nanti kita ganti dengan logik Melvina (src/logic).
-const sample = {
-  name: 'Amir',
-  safeToSpend: 57,
-  spent: 18,
-  budget: 75,
-  earned: 120,
-  work: 25,
-  personal: 18,
-  entries: [
-    { id: '1', title: 'GrabFood', sub: '8:40 am', tag: 'income', amount: 80 },
-    { id: '2', title: 'Fuel', sub: '10:30 am', tag: 'work', amount: -15 },
-    { id: '3', title: 'Lunch', sub: '1:40 pm', tag: 'personal', amount: -12 },
-  ],
-};
+import { getTransactions, getSettings } from '../logic/storage';
+import { getSafeToSpend, formatRM } from '../logic/calculations';
+import { isToday, formatTime } from '../utils/dates';
 
 const content = {
   EN: {
     hi: 'Hi,',
+    hello: 'Hi!',
     today: 'Today',
     safe: 'SAFE TO SPEND TODAY',
-    onTrack: 'On track. Spend within this to stay safe.',
+    status: {
+      onTrack: '✓ On track. Spend within this to stay safe.',
+      runningLow: '! Running low. Spend carefully today.',
+      overBudget: '✕ Over budget. Try not to spend more today.',
+    },
     spentOf: 'spent of',
     planned: 'planned budget',
     how: 'How is this calculated?',
+    howLines: [
+      'Earned today',
+      '− Work costs',
+      '= Kept from work',
+      '− Set aside for bills',
+      '= Personal budget',
+      '− Personal spending',
+      '= Safe to spend',
+    ],
     earned: 'EARNED',
     work: 'WORK COSTS',
     personal: 'PERSONAL',
@@ -34,16 +36,31 @@ const content = {
     addExpense: '- Add expense',
     entries: "Today's entries",
     seeAll: 'See all',
+    empty: 'No entries yet today. Add your first one above.',
     tags: { income: 'INCOME', work: 'WORK', personal: 'PERSONAL' },
   },
   BM: {
     hi: 'Hai,',
+    hello: 'Hai!',
     today: 'Hari ini',
     safe: 'SELAMAT DIBELANJAKAN HARI INI',
-    onTrack: 'Atas landasan. Belanja dalam jumlah ini untuk kekal selamat.',
+    status: {
+      onTrack: '✓ Atas landasan. Belanja dalam jumlah ini untuk kekal selamat.',
+      runningLow: '! Hampir habis. Belanja dengan berhati-hati hari ini.',
+      overBudget: '✕ Melebihi bajet. Cuba jangan belanja lagi hari ini.',
+    },
     spentOf: 'dibelanjakan daripada',
     planned: 'bajet dirancang',
     how: 'Bagaimana ini dikira?',
+    howLines: [
+      'Pendapatan hari ini',
+      '− Kos kerja',
+      '= Baki dari kerja',
+      '− Diketepikan untuk bil',
+      '= Bajet peribadi',
+      '− Belanja peribadi',
+      '= Selamat dibelanjakan',
+    ],
     earned: 'PENDAPATAN',
     work: 'KOS KERJA',
     personal: 'PERIBADI',
@@ -51,54 +68,95 @@ const content = {
     addExpense: '- Tambah belanja',
     entries: 'Catatan hari ini',
     seeAll: 'Lihat semua',
+    empty: 'Belum ada catatan hari ini. Tambah yang pertama di atas.',
     tags: { income: 'PENDAPATAN', work: 'KERJA', personal: 'PERIBADI' },
   },
 };
 
-const money = (value) => 'RM ' + Math.abs(value).toFixed(2);
+// formatRM, but shows "- RM 5.00" instead of "RM -5.00"
+const money = (value) => (value < 0 ? '- ' + formatRM(-value) : formatRM(value));
 
 export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense }) {
   const t = content[language];
-  const percent = Math.min(100, Math.round((sample.spent / sample.budget) * 100));
+  const [summary, setSummary] = useState(null);
+  const [entries, setEntries] = useState([]);
+  const [name, setName] = useState('');
+
+  // Screens are opened fresh each time in App.js, so this runs every time Home is shown
+  useEffect(() => {
+    Promise.all([getSafeToSpend(), getTransactions(), getSettings()]).then(
+      ([todaySummary, list, settings]) => {
+        setSummary(todaySummary);
+        setEntries(list.filter((entry) => isToday(entry.date)));
+        setName(settings.name || '');
+      }
+    );
+  }, []);
+
+  const spent = summary ? summary.personalSpent : 0;
+  const budget = summary ? summary.personalBudget : 0;
+  let percent = spent > 0 ? 100 : 0;
+  if (budget > 0) percent = Math.min(100, Math.round((spent / budget) * 100));
+  const over = summary && summary.status === 'overBudget';
+
+  const showHow = () => {
+    const values = [
+      summary.earned,
+      summary.workCosts,
+      summary.keptFromWork,
+      summary.billsSetAside,
+      summary.personalBudget,
+      summary.personalSpent,
+      summary.safeToSpend,
+    ];
+    const lines = t.howLines.map((label, index) => `${label}: ${money(values[index])}`);
+    Alert.alert(t.how, lines.join('\n'));
+  };
 
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.topRow}>
           <View>
-            <Text style={styles.hi}>
-              {t.hi} {sample.name}
-            </Text>
+            <Text style={styles.hi}>{name ? `${t.hi} ${name}` : t.hello}</Text>
             <Text style={styles.muted}>{t.today}</Text>
           </View>
           <Text style={styles.bell}>🔔</Text>
         </View>
 
-        <View style={styles.hero}>
-          <Text style={styles.smallCaps}>{t.safe}</Text>
-          <Text style={styles.big}>{money(sample.safeToSpend)}</Text>
-          <Text style={styles.status}>✓ {t.onTrack}</Text>
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: percent + '%' }]} />
-          </View>
-          <Text style={styles.muted}>
-            {money(sample.spent)} {t.spentOf} {money(sample.budget)} {t.planned}
-          </Text>
-          <Text style={styles.how}>{t.how}</Text>
-        </View>
-
-        <View style={styles.stats}>
-          {[
-            [t.earned, sample.earned],
-            [t.work, sample.work],
-            [t.personal, sample.personal],
-          ].map(([label, value]) => (
-            <View key={label} style={styles.stat}>
-              <Text style={styles.statLabel}>{label}</Text>
-              <Text style={styles.statValue}>{money(value)}</Text>
+        {summary && (
+          <>
+            <View style={styles.hero}>
+              <Text style={styles.smallCaps}>{t.safe}</Text>
+              <Text style={[styles.big, over && styles.danger]}>{money(summary.safeToSpend)}</Text>
+              <Text style={[styles.status, summary.status !== 'onTrack' && styles.danger]}>
+                {t.status[summary.status]}
+              </Text>
+              <View style={styles.track}>
+                <View style={[styles.fill, over && styles.fillDanger, { width: percent + '%' }]} />
+              </View>
+              <Text style={styles.muted}>
+                {money(spent)} {t.spentOf} {money(budget)} {t.planned}
+              </Text>
+              <Pressable onPress={showHow}>
+                <Text style={styles.how}>{t.how}</Text>
+              </Pressable>
             </View>
-          ))}
-        </View>
+
+            <View style={styles.stats}>
+              {[
+                [t.earned, summary.earned],
+                [t.work, summary.workCosts],
+                [t.personal, summary.personalSpent],
+              ].map(([label, value]) => (
+                <View key={label} style={styles.stat}>
+                  <Text style={styles.statLabel}>{label}</Text>
+                  <Text style={styles.statValue}>{money(value)}</Text>
+                </View>
+              ))}
+            </View>
+          </>
+        )}
 
         <View style={styles.actions}>
           <Pressable style={[styles.button, styles.primaryButton]} onPress={onAddIncome}>
@@ -116,20 +174,25 @@ export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense 
           </Pressable>
         </View>
 
-        {sample.entries.map((entry) => (
-          <View key={entry.id} style={styles.entry}>
-            <View style={styles.entryIcon} />
-            <View style={styles.entryText}>
-              <Text style={styles.entryTitle}>{entry.title}</Text>
-              <Text style={styles.muted}>{entry.sub}</Text>
+        {summary && entries.length === 0 && <Text style={[styles.muted, styles.empty]}>{t.empty}</Text>}
+
+        {entries.map((entry) => {
+          const isIncome = entry.type === 'income';
+          return (
+            <View key={entry.id} style={styles.entry}>
+              <View style={styles.entryIcon} />
+              <View style={styles.entryText}>
+                <Text style={styles.entryTitle}>{entry.category}</Text>
+                <Text style={styles.muted}>{formatTime(entry.date)}</Text>
+              </View>
+              <Text style={styles.tag}>{isIncome ? t.tags.income : t.tags[entry.kind]}</Text>
+              <Text style={styles.amount}>
+                {isIncome ? '+ ' : '- '}
+                {formatRM(entry.amount)}
+              </Text>
             </View>
-            <Text style={styles.tag}>{t.tags[entry.tag]}</Text>
-            <Text style={styles.amount}>
-              {entry.amount > 0 ? '+ ' : '- '}
-              {money(entry.amount)}
-            </Text>
-          </View>
-        ))}
+          );
+        })}
       </ScrollView>
 
       <BottomTabs language={language} active="home" onChange={onTab} />
@@ -164,6 +227,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fill: { height: 10, backgroundColor: colors.primary },
+  fillDanger: { backgroundColor: colors.danger },
+  danger: { color: colors.danger },
+  empty: { textAlign: 'center', marginTop: 16 },
   how: {
     fontSize: fontSizes.small,
     color: colors.primary,

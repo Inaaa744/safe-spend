@@ -1,5 +1,7 @@
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors, fontSizes } from '../theme';
+import { formatRM } from '../logic/calculations';
+import { formatDateTime } from '../utils/dates';
 
 const content = {
   EN: {
@@ -34,16 +36,6 @@ const content = {
   },
 };
 
-const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-function formatTime(date) {
-  const hours = date.getHours();
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  const suffix = hours >= 12 ? 'PM' : 'AM';
-  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
-  return `${date.getDate()} ${months[date.getMonth()]}, ${hour12}:${minutes} ${suffix}`;
-}
-
 export default function SavedScreen({ language, entry, onDashboard, onHistory }) {
   const t = content[language];
   const typeLabel =
@@ -55,9 +47,9 @@ export default function SavedScreen({ language, entry, onDashboard, onHistory })
 
   const rows = [
     [t.type, typeLabel],
-    [t.amount, 'RM ' + entry.amount.toFixed(2)],
+    [t.amount, formatRM(entry.amount)],
     [t.category, entry.category],
-    [t.when, formatTime(entry.time)],
+    [t.when, formatDateTime(entry.date)],
   ];
 
   return (
