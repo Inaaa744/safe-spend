@@ -1,0 +1,147 @@
+import { useState } from 'react';
+import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { colors, fontSizes } from '../theme';
+
+const content = {
+  EN: {
+    header: 'Log In',
+    title: 'Welcome back',
+    subtitle: 'Log in with your phone number and 6-digit PIN.',
+    phone: 'Phone number',
+    phoneHelp: 'Enter the phone number you signed up with',
+    pin: '6-digit PIN',
+    pinHelp: 'Enter your 6-digit PIN',
+    show: 'Show',
+    hide: 'Hide',
+    forgot: 'Forgot PIN?',
+    login: 'Log in',
+    or: 'or',
+    fingerprint: 'Use fingerprint',
+    secure: 'Your records are protected by your PIN',
+    newUser: 'New to Safe Spend? ',
+    create: 'Create an account',
+  },
+  BM: {
+    header: 'Log Masuk',
+    title: 'Selamat kembali',
+    subtitle: 'Log masuk dengan nombor telefon dan PIN 6 digit.',
+    phone: 'Nombor telefon',
+    phoneHelp: 'Masukkan nombor telefon yang anda daftar',
+    pin: 'PIN 6 digit',
+    pinHelp: 'Masukkan PIN 6 digit anda',
+    show: 'Papar',
+    hide: 'Sorok',
+    forgot: 'Lupa PIN?',
+    login: 'Log masuk',
+    or: 'atau',
+    fingerprint: 'Guna cap jari',
+    secure: 'Rekod anda dilindungi oleh PIN anda',
+    newUser: 'Baru di Safe Spend? ',
+    create: 'Buat akaun',
+  },
+};
+
+export default function LoginScreen({ language, onBack, onSignUp, onEnter }) {
+  const [phone, setPhone] = useState('');
+  const [pin, setPin] = useState('');
+  const [showPin, setShowPin] = useState(false);
+  const t = content[language];
+
+  return (
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+    >
+      <View style={styles.header}>
+        <Pressable onPress={onBack} style={styles.back}>
+          <Text style={styles.backText}>‹</Text>
+        </Pressable>
+        <Text style={styles.headerText}>{t.header}</Text>
+        <View style={styles.back} />
+      </View>
+
+      <Text style={styles.title}>{t.title}</Text>
+      <Text style={styles.muted}>{t.subtitle}</Text>
+
+      <Text style={styles.label}>{t.phone}</Text>
+      <View style={styles.inputBox}>
+        <Text style={styles.prefix}>+60</Text>
+        <TextInput
+          style={styles.input}
+          value={phone}
+          onChangeText={(value) => setPhone(value.replace(/[^0-9]/g, ''))}
+          placeholder="12 345 6789"
+          placeholderTextColor={colors.textMuted}
+          keyboardType="number-pad"
+          maxLength={10}
+        />
+      </View>
+      <Text style={styles.help}>{t.phoneHelp}</Text>
+
+      <Text style={styles.label}>{t.pin}</Text>
+      <View style={styles.inputBox}>
+        <TextInput
+          style={styles.input}
+          value={pin}
+          onChangeText={(value) => setPin(value.replace(/[^0-9]/g, ''))}
+          placeholder="••••••"
+          placeholderTextColor={colors.textMuted}
+          keyboardType="number-pad"
+          secureTextEntry={!showPin}
+          maxLength={6}
+        />
+        <Pressable onPress={() => setShowPin(!showPin)} style={styles.showButton}>
+          <Text style={styles.link}>{showPin ? t.hide : t.show}</Text>
+        </Pressable>
+      </View>
+      <Text style={styles.help}>{t.pinHelp}</Text>
+
+      <Pressable style={styles.forgot}>
+        <Text style={styles.link}>{t.forgot}</Text>
+      </Pressable>
+
+      <Pressable style={[styles.button, styles.primaryButton]} onPress={onEnter}>
+        <Text style={[styles.buttonText, styles.onPrimary]}>{t.login}</Text>
+      </Pressable>
+      <Text style={styles.or}>{t.or}</Text>
+      <Pressable style={styles.button}>
+        <Text style={styles.buttonText}>{t.fingerprint}</Text>
+      </Pressable>
+      <Text style={styles.secure}>🔒 {t.secure}</Text>
+
+      <View style={styles.spacer} />
+      <Text style={styles.bottom}>
+        {t.newUser}
+        <Text style={styles.link} onPress={onSignUp}>{t.create}</Text>
+      </Text>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  container: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 60, paddingBottom: 32 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },
+  back: { width: 44, height: 44, justifyContent: 'center' },
+  backText: { fontSize: 32, color: colors.text },
+  headerText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
+  title: { fontSize: 24, fontWeight: 'bold', color: colors.text },
+  muted: { fontSize: fontSizes.body, color: colors.textMuted, marginTop: 6 },
+  label: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text, marginTop: 20, marginBottom: 8 },
+  inputBox: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 14 },
+  prefix: { fontSize: fontSizes.body, color: colors.text, marginRight: 12 },
+  input: { flex: 1, paddingVertical: 15, fontSize: fontSizes.body, color: colors.text },
+  showButton: { paddingVertical: 12, paddingLeft: 12 },
+  help: { fontSize: fontSizes.small, color: colors.textMuted, marginTop: 6 },
+  forgot: { alignSelf: 'flex-end', paddingVertical: 12 },
+  link: { color: colors.primary, fontWeight: '700', textDecorationLine: 'underline' },
+  button: { borderWidth: 1, borderColor: colors.primary, borderRadius: 10, paddingVertical: 15, alignItems: 'center', marginTop: 8 },
+  primaryButton: { backgroundColor: colors.primary },
+  buttonText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
+  onPrimary: { color: colors.onPrimary },
+  or: { textAlign: 'center', color: colors.textMuted, marginTop: 12 },
+  secure: { fontSize: fontSizes.small, color: colors.textMuted, textAlign: 'center', marginTop: 16 },
+  spacer: { flex: 1, minHeight: 24 },
+  bottom: { textAlign: 'center', color: colors.text },
+});
