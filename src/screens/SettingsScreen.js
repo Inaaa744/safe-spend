@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, Switch, StyleSheet } from 'react-native';
 import { colors, fontSizes } from '../theme';
+import { getSettings, saveSettings } from '../logic/storage';
 
 const content = {
   EN: {
@@ -48,10 +49,22 @@ const content = {
 };
 
 const scales = [1, 1.2, 1.4];
+// The names storage.js uses for each text size, in the same order as the buttons
+const sizeNames = ['standard', 'large', 'extraLarge'];
 
 export default function SettingsScreen({ language, setLanguage, onBack }) {
   const t = content[language];
   const [size, setSize] = useState(0);
+
+  // Show the saved text size when Settings opens
+  useEffect(() => {
+    getSettings().then((settings) => setSize(Math.max(0, sizeNames.indexOf(settings.textSize))));
+  }, []);
+
+  const changeSize = (index) => {
+    setSize(index);
+    saveSettings({ textSize: sizeNames[index] });
+  };
   const [daily, setDaily] = useState(true);
   const [low, setLow] = useState(true);
   const [lock, setLock] = useState(true);
@@ -96,7 +109,7 @@ export default function SettingsScreen({ language, setLanguage, onBack }) {
 
       <Text style={styles.section}>{t.display}</Text>
       <Text style={styles.body}>{t.textSize}</Text>
-      {segments(t.sizes, size, setSize)}
+      {segments(t.sizes, size, changeSize)}
       <View style={styles.preview}>
         <Text style={[styles.previewBig, { fontSize: 28 * scales[size] }]}>RM 57.00</Text>
         <Text style={[styles.muted, { fontSize: fontSizes.small * scales[size] }]}>
