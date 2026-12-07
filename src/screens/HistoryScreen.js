@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, Text, TextInput, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
 import { colors, fontSizes } from '../theme';
 import BottomTabs from '../components/BottomTabs';
-import { sampleEntries } from '../sampleData';
+import { getTransactions, deleteTransaction } from '../logic/storage';
+import { formatRM } from '../logic/calculations';
+import { formatDayTime } from '../utils/dates';
 
 const content = {
   EN: {
@@ -11,6 +13,10 @@ const content = {
     search: 'Search transactions',
     filters: ['All', 'Income', 'Expense'],
     empty: 'No transactions found.',
+    hint: 'Press and hold an entry to delete it.',
+    deleteTitle: 'Delete this entry?',
+    cancel: 'Cancel',
+    delete: 'Delete',
     tags: { work: 'WORK', personal: 'PERSONAL', income: 'INCOME' },
   },
   BM: {
@@ -19,20 +25,51 @@ const content = {
     search: 'Cari transaksi',
     filters: ['Semua', 'Pendapatan', 'Belanja'],
     empty: 'Tiada transaksi dijumpai.',
+    hint: 'Tekan dan tahan catatan untuk memadamnya.',
+    deleteTitle: 'Padam catatan ini?',
+    cancel: 'Batal',
+    delete: 'Padam',
     tags: { work: 'KERJA', personal: 'PERIBADI', income: 'PENDAPATAN' },
   },
 };
 
 export default function HistoryScreen({ language, onTab }) {
   const t = content[language];
+  const [entries, setEntries] = useState(null); // null = still loading
   const [filter, setFilter] = useState(0);
   const [query, setQuery] = useState('');
 
-  const shown = sampleEntries.filter((entry) => {
+  const load = () => getTransactions().then(setEntries);
+
+  // Runs every time History is opened
+  useEffect(() => {
+    load();
+  }, []);
+
+  const tagOf = (entry) => (entry.type === 'income' ? t.tags.income : t.tags[entry.kind]);
+
+  // Filter chips + search (matches the category or the tag, e.g. "fuel" or "work")
+  const search = query.trim().toLowerCase();
+  const shown = (entries || []).filter((entry) => {
     if (filter === 1 && entry.type !== 'income') return false;
     if (filter === 2 && entry.type !== 'expense') return false;
-    return entry.title.toLowerCase().includes(query.trim().toLowerCase());
+    const text = (entry.category + ' ' + tagOf(entry)).toLowerCase();
+    return text.includes(search);
   });
+
+  const confirmDelete = (entry) => {
+    Alert.alert(t.deleteTitle, `${entry.category} · ${formatRM(entry.amount)}`, [
+      { text: t.cancel, style: 'cancel' },
+      {
+        text: t.delete,
+        style: 'destructive',
+        onPress: async () => {
+          await deleteTransaction(entry.id);
+          load();
+        },
+      },
+    ]);
+  };
 
   return (
     <View style={styles.screen}>
@@ -60,26 +97,27 @@ export default function HistoryScreen({ language, onTab }) {
           ))}
         </View>
 
-        {shown.length === 0 && <Text style={[styles.muted, styles.empty]}>{t.empty}</Text>}
+        {entries !== null && shown.length === 0 && (
+          <Text style={[styles.muted, styles.empty]}>{t.empty}</Text>
+        )}
+        {shown.length > 0 && <Text style={[styles.muted, styles.hint]}>{t.hint}</Text>}
 
-        {shown.map((entry) => {
-          const tag = entry.type === 'income' ? t.tags.income : t.tags[entry.kind];
-          return (
-            <View key={entry.id} style={styles.entry}>
-              <View style={styles.icon}>
-                <Text>{entry.type === 'income' ? '↓' : '↑'}</Text>
-              </View>
-              <View style={styles.entryText}>
-                <Text style={styles.entryTitle}>{entry.title}</Text>
-                <Text style={styles.muted}>{entry.sub}</Text>
-              </View>
-              <Text style={styles.tag}>{tag}</Text>
-              <Text style={styles.amount}>
-                {entry.type === 'income' ? '+ ' : '- '}RM {entry.amount.toFixed(2)}
-              </Text>
+        {shown.map((entry) => (
+          <Pressable key={entry.id} style={styles.entry} onLongPress={() => confirmDelete(entry)}>
+            <View style={styles.icon}>
+              <Text>{entry.type === 'income' ? '↓' : '↑'}</Text>
             </View>
-          );
-        })}
+            <View style={styles.entryText}>
+              <Text style={styles.entryTitle}>{entry.category}</Text>
+              <Text style={styles.muted}>{formatDayTime(entry.date, language)}</Text>
+            </View>
+            <Text style={styles.tag}>{tagOf(entry)}</Text>
+            <Text style={styles.amount}>
+              {entry.type === 'income' ? '+ ' : '- '}
+              {formatRM(entry.amount)}
+            </Text>
+          </Pressable>
+        ))}
       </ScrollView>
 
       <BottomTabs language={language} active="history" onChange={onTab} />
@@ -115,6 +153,7 @@ const styles = StyleSheet.create({
   primaryFill: { backgroundColor: colors.primary, borderColor: colors.primary },
   onPrimary: { color: colors.onPrimary },
   empty: { textAlign: 'center', marginTop: 30 },
+  hint: { marginTop: 12 },
   entry: {
     flexDirection: 'row',
     alignItems: 'center',
