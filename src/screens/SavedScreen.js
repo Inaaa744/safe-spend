@@ -18,7 +18,7 @@ const content = {
     expensePersonal: 'Expense · Personal',
     back: 'Back to Dashboard',
     history: 'View Transaction History',
-    foot: 'Records stay on your phone.',
+    foot: 'Your records are saved securely to your account.',
   },
   BM: {
     title: 'Transaksi Disimpan!',
@@ -33,7 +33,7 @@ const content = {
     expensePersonal: 'Belanja · Peribadi',
     back: 'Kembali ke Utama',
     history: 'Lihat Sejarah Transaksi',
-    foot: 'Rekod kekal dalam telefon anda.',
+    foot: 'Rekod anda disimpan dengan selamat dalam akaun anda.',
   },
 };
 
