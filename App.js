@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { getSettings, saveSettings } from './src/logic/storage';
+import { auth, logOut } from './src/logic/firebase';
 import { TEXT_SCALES, TextScaleContext } from './src/textSize';
 import WelcomeScreen from './src/screens/WelcomeScreen';
 import LoginScreen from './src/screens/LoginScreen';
@@ -22,32 +23,70 @@ export default function App() {
   const [textSize, setTextSize] = useState('standard');
   const [ready, setReady] = useState(false);
 
-  // Open the app in the language and text size the user picked last time
-  // (screens use 'EN' / 'BM', storage keeps 'en' / 'bm').
+  // Use the language and text size the logged-in user picked last time
+  // (screens use 'EN' / 'BM', storage keeps 'en' / 'bm')
+  const loadUserSettings = async () => {
+    const settings = await getSettings();
+    setLanguage(settings.language === 'bm' ? 'BM' : 'EN');
+    setTextSize(settings.textSize);
+  };
+
+  // When the app opens, wait for the login saved on the phone.
+  // Still logged in: go straight to Home. Otherwise: Welcome.
   // Nothing is shown until then, so text does not jump from small to big.
   useEffect(() => {
-    getSettings().then((settings) => {
-      setLanguage(settings.language === 'bm' ? 'BM' : 'EN');
-      setTextSize(settings.textSize);
-      setReady(true);
-    });
+    auth
+      .authStateReady()
+      .then(async () => {
+        if (auth.currentUser) {
+          await loadUserSettings();
+          setScreen('home');
+        }
+      })
+      .catch((error) => console.log('startup error:', error))
+      .finally(() => setReady(true));
   }, []);
+
+  // Settings are saved to the logged-in user's account; before log in
+  // (e.g. on Welcome) the choice is only kept until the app closes
+  const saveIfLoggedIn = (changes) => {
+    if (!auth.currentUser) return;
+    saveSettings(changes).catch((error) => console.log('saveSettings error:', error));
+  };
 
   const changeLanguage = (code) => {
     setLanguage(code);
-    saveSettings({ language: code.toLowerCase() });
+    saveIfLoggedIn({ language: code.toLowerCase() });
   };
 
   // size is 'standard' | 'large' | 'extraLarge'; every screen updates right away
   const changeTextSize = (size) => {
     setTextSize(size);
-    saveSettings({ textSize: size });
+    saveIfLoggedIn({ textSize: size });
   };
 
   const goWelcome = () => setScreen('welcome');
   const goLogin = () => setScreen('login');
   const goSignUp = () => setScreen('signup');
   const goHome = () => setScreen('home');
+
+  // After Log In or Sign Up: open Home with this user's settings
+  const enterApp = async () => {
+    await loadUserSettings();
+    goHome();
+  };
+
+  // Sign out of Firebase so the next person on this phone sees only their own data
+  const logOutAndLeave = async () => {
+    try {
+      await logOut();
+    } catch (error) {
+      console.log('logOut error:', error);
+    }
+    setLastEntry(null);
+    goWelcome();
+  };
+
   const goAdd = (type) => {
     setAddType(type);
     setScreen('add');
@@ -72,7 +111,7 @@ export default function App() {
           language={language}
           onBack={goWelcome}
           onSignUp={goSignUp}
-          onEnter={goHome}
+          onEnter={enterApp}
         />
       )}
       {screen === 'signup' && (
@@ -80,7 +119,7 @@ export default function App() {
           language={language}
           onBack={goWelcome}
           onLogin={goLogin}
-          onEnter={goHome}
+          onEnter={enterApp}
         />
       )}
       {screen === 'home' && (
@@ -127,7 +166,7 @@ export default function App() {
           language={language}
           onTab={goTab}
           onSettings={() => setScreen('settings')}
-          onLogout={goWelcome}
+          onLogout={logOutAndLeave}
         />
       )}
       {screen === 'settings' && (

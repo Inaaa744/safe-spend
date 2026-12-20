@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { View, Pressable, ScrollView, Switch, StyleSheet } from 'react-native';
 import { Text, TextInput } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
-import { setPin as savePin, saveSettings } from '../logic/storage';
+import { saveSettings } from '../logic/storage';
+import { signUpWithPhone, authErrorType } from '../logic/firebase';
 import { validatePhone, validatePin } from '../logic/validation';
 
 const content = {
@@ -28,6 +29,9 @@ const content = {
     pinError: 'Your PIN must be exactly 6 numbers.',
     fixErrors: 'Please fix the items marked in red.',
     saveFailed: 'Could not create your account. Please try again.',
+    exists: 'This phone number already has an account. Please log in.',
+    tooMany: 'Too many tries. Please wait a moment and try again.',
+    offline: 'No internet connection. Please try again.',
   },
   BM: {
     header: 'Buat akaun',
@@ -51,6 +55,9 @@ const content = {
     pinError: 'PIN mesti tepat 6 nombor.',
     fixErrors: 'Sila betulkan ruangan bertanda merah.',
     saveFailed: 'Tidak dapat buat akaun. Sila cuba lagi.',
+    exists: 'Nombor telefon ini sudah ada akaun. Sila log masuk.',
+    tooMany: 'Terlalu banyak cubaan. Sila tunggu sebentar dan cuba lagi.',
+    offline: 'Tiada sambungan internet. Sila cuba lagi.',
   },
 };
 
@@ -81,19 +88,24 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
 
     setSaving(true);
     try {
-      await savePin(pin);
-      // Name, phone and work are kept with the other settings so Home and Profile can show them
+      // A new account for this phone number; the PIN is its password
+      await signUpWithPhone(phone, pin);
+      // Name, phone and work are kept with this user's settings so Home and Profile can show them
       await saveSettings({
         name: name.trim(),
         phone,
         job: job === null ? '' : t.jobs[job],
         monthlyBills: Number(bills) || 0,
+        language: language.toLowerCase(),
       });
-      onEnter();
-    } catch {
-      setErrors({ form: t.saveFailed });
+    } catch (e) {
+      const type = authErrorType(e);
+      if (type !== 'exists') console.log('createAccount error:', e);
+      setErrors({ form: t[type] || t.saveFailed });
       setSaving(false);
+      return;
     }
+    await onEnter();
   };
 
   return (

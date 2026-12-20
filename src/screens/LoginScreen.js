@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Text, TextInput } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
-import { checkPin, hasPin } from '../logic/storage';
+import { logInWithPhone, authErrorType } from '../logic/firebase';
 import { validatePhone, validatePin } from '../logic/validation';
 
 const content = {
@@ -23,10 +23,12 @@ const content = {
     secure: 'Your records are protected by your PIN',
     newUser: 'New to Safe Spend? ',
     create: 'Create an account',
-    noAccount: 'No account on this phone yet. Please create an account first.',
     phoneError: 'Enter a phone number with 9 or 10 digits.',
     pinError: 'Enter your 6-digit PIN.',
-    wrongPin: 'Wrong PIN. Please try again.',
+    wrong: 'Phone number or PIN is incorrect.',
+    tooMany: 'Too many tries. Please wait a moment and try again.',
+    offline: 'No internet connection. Please try again.',
+    other: 'Could not log in. Please try again.',
   },
   BM: {
     header: 'Log Masuk',
@@ -45,10 +47,12 @@ const content = {
     secure: 'Rekod anda dilindungi oleh PIN anda',
     newUser: 'Baru di Safe Spend? ',
     create: 'Buat akaun',
-    noAccount: 'Belum ada akaun di telefon ini. Sila buat akaun dahulu.',
     phoneError: 'Masukkan nombor telefon 9 atau 10 digit.',
     pinError: 'Masukkan PIN 6 digit anda.',
-    wrongPin: 'PIN salah. Sila cuba lagi.',
+    wrong: 'Nombor telefon atau PIN salah.',
+    tooMany: 'Terlalu banyak cubaan. Sila tunggu sebentar dan cuba lagi.',
+    offline: 'Tiada sambungan internet. Sila cuba lagi.',
+    other: 'Tidak dapat log masuk. Sila cuba lagi.',
   },
 };
 
@@ -67,18 +71,21 @@ export default function LoginScreen({ language, onBack, onSignUp, onEnter }) {
 
     setChecking(true);
     try {
-      if (!(await hasPin())) {
-        setError(t.noAccount);
-      } else if (await checkPin(pin)) {
-        onEnter();
-        return;
-      } else {
-        setError(t.wrongPin);
+      // Firebase checks the phone number and PIN together
+      await logInWithPhone(phone, pin);
+    } catch (e) {
+      const type = authErrorType(e);
+      if (type === 'wrong') {
+        // An invalid credential is not a crash: just the wrong number or PIN
         setPin('');
+      } else {
+        console.log('logIn error:', e);
       }
-    } finally {
+      setError(t[type] || t.other);
       setChecking(false);
+      return;
     }
+    await onEnter();
   };
 
   return (
