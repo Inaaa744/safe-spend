@@ -3,6 +3,7 @@ import { View, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
 import { Text, TextInput } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import BottomTabs from '../components/BottomTabs';
+import SourceIcon from '../components/SourceIcon';
 import { getTransactions, deleteTransaction } from '../logic/storage';
 import { formatRM } from '../logic/calculations';
 import { useTextScale } from '../textSize';
@@ -107,9 +108,7 @@ export default function HistoryScreen({ language, onTab }) {
 
         {shown.map((entry) => (
           <Pressable key={entry.id} style={styles.entry} onLongPress={() => confirmDelete(entry)}>
-            <View style={styles.icon}>
-              <Text>{entry.type === 'income' ? '↓' : '↑'}</Text>
-            </View>
+            <SourceIcon name={entry.category} size={36} />
             <View style={[styles.entryText, { minWidth: 80 * scale }]}>
               <Text style={styles.entryTitle}>{entry.category}</Text>
               <Text style={styles.muted}>{formatDayTime(entry.date, language)}</Text>
@@ -167,14 +166,6 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
     gap: 10,
     flexWrap: 'wrap',
-  },
-  icon: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
-    backgroundColor: colors.card,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   entryText: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   entryTitle: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
