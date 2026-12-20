@@ -114,7 +114,7 @@ export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense 
       summary.safeToSpend,
     ];
     const lines = t.howLines.map((label, index) => `${label}: ${money(values[index])}`);
-    Alert.alert(t.how, lines.join('\n'));
+    Alert.alert(t.how, lines.join('\n'), undefined, { cancelable: true });
   };
 
   return (

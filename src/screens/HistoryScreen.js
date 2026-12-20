@@ -72,7 +72,7 @@ export default function HistoryScreen({ language, onTab }) {
           load();
         },
       },
-    ]);
+    ], { cancelable: true });
   };
 
   return (
