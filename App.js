@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { BackHandler, ToastAndroid } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { getSettings, saveSettings } from './src/logic/storage';
 import { auth, logOut } from './src/logic/firebase';
@@ -15,13 +16,39 @@ import WorkPersonalScreen from './src/screens/WorkPersonalScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 
+// Shown on Home / Welcome after the first back press
+const EXIT_MESSAGE = {
+  EN: 'Press back again to exit',
+  BM: 'Tekan kembali sekali lagi untuk keluar',
+};
+const EXIT_WINDOW_MS = 2000;
+
 export default function App() {
-  const [screen, setScreen] = useState('welcome');
+  // Screens the user has passed through; the last one is on screen.
+  // The first is always Home (logged in) or Welcome (logged out).
+  const [history, setHistory] = useState(['welcome']);
+  const screen = history[history.length - 1];
   const [language, setLanguage] = useState('EN');
   const [addType, setAddType] = useState('income');
   const [lastEntry, setLastEntry] = useState(null);
   const [textSize, setTextSize] = useState('standard');
   const [ready, setReady] = useState(false);
+  const lastBackPress = useRef(0);
+
+  // Open a screen. If it is already in the history (e.g. Home, or a tab
+  // visited before), go back to it instead of adding it again.
+  const setScreen = (name) =>
+    setHistory((current) => {
+      const index = current.indexOf(name);
+      return index === -1 ? [...current, name] : current.slice(0, index + 1);
+    });
+
+  // Swap the current screen for another, so back skips the one we left
+  const replaceScreen = (name) => setHistory((current) => [...current.slice(0, -1), name]);
+
+  // Start a fresh history (after log in / log out), so back cannot
+  // return to screens from before
+  const resetTo = (name) => setHistory([name]);
 
   // Use the language and text size the logged-in user picked last time
   // (screens use 'EN' / 'BM', storage keeps 'en' / 'bm')
@@ -40,7 +67,7 @@ export default function App() {
       .then(async () => {
         if (auth.currentUser) {
           await loadUserSettings();
-          setScreen('home');
+          resetTo('home');
         }
       })
       .catch((error) => console.log('startup error:', error))
@@ -65,6 +92,27 @@ export default function App() {
     saveIfLoggedIn({ textSize: size });
   };
 
+  // Android back button: go to the previous screen. On Home / Welcome,
+  // ask for a second press within 2 seconds before closing the app.
+  // (Alerts are native dialogs: back closes them before reaching here.)
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!ready) return false;
+      if (history.length > 1) {
+        setHistory((current) => (current.length > 1 ? current.slice(0, -1) : current));
+        return true;
+      }
+      const now = Date.now();
+      if (now - lastBackPress.current < EXIT_WINDOW_MS) {
+        return false; // let Android close the app
+      }
+      lastBackPress.current = now;
+      ToastAndroid.show(EXIT_MESSAGE[language] || EXIT_MESSAGE.EN, ToastAndroid.SHORT);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [ready, history, language]);
+
   const goWelcome = () => setScreen('welcome');
   const goLogin = () => setScreen('login');
   const goSignUp = () => setScreen('signup');
@@ -73,7 +121,7 @@ export default function App() {
   // After Log In or Sign Up: open Home with this user's settings
   const enterApp = async () => {
     await loadUserSettings();
-    goHome();
+    resetTo('home');
   };
 
   // Sign out of Firebase so the next person on this phone sees only their own data
@@ -84,7 +132,7 @@ export default function App() {
       console.log('logOut error:', error);
     }
     setLastEntry(null);
-    goWelcome();
+    resetTo('welcome');
   };
 
   const goAdd = (type) => {
@@ -138,7 +186,8 @@ export default function App() {
           onBack={goHome}
           onSave={(entry) => {
             setLastEntry(entry);
-            setScreen('saved');
+            // Replace Add Entry, so back from here goes to Home
+            replaceScreen('saved');
           }}
         />
       )}
@@ -147,7 +196,7 @@ export default function App() {
           language={language}
           entry={lastEntry}
           onDashboard={goHome}
-          onHistory={() => setScreen('history')}
+          onHistory={() => replaceScreen('history')}
         />
       )}
       {screen === 'history' && <HistoryScreen language={language} onTab={goTab} />}

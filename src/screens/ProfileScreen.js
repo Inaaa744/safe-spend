@@ -99,8 +99,8 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
 
   const menu = [
     [t.settings, onSettings],
-    [t.pin, () => Alert.alert(t.pin, t.soon)],
-    [t.help, () => Alert.alert('Safe Spend', t.helpText)],
+    [t.pin, () => Alert.alert(t.pin, t.soon, undefined, { cancelable: true })],
+    [t.help, () => Alert.alert('Safe Spend', t.helpText, undefined, { cancelable: true })],
   ];
 
   return (
