@@ -46,7 +46,12 @@ export default function WelcomeScreen({ language, setLanguage, onLogin, onSignUp
         ))}
       </View>
 
-      <Image source={require('../../assets/logo.png')} style={styles.logo} />
+      <Image
+        source={require('../../assets/logo.png')}
+        style={styles.logo}
+        accessibilityIgnoresInvertColors
+        accessible={false}
+      />
       <Text style={styles.title}>Safe Spend</Text>
       <Text style={styles.tagline}>{t.tagline}</Text>
 
@@ -102,10 +107,9 @@ const styles = StyleSheet.create({
   onPrimary: { color: colors.onPrimary },
   logo: {
     alignSelf: 'center',
-    width: 88,
-    height: 88,
-    borderRadius: 20,
-    marginTop: 24,
+    width: 168,
+    height: 168,
+    marginTop: 8,
   },
   title: {
     fontSize: fontSizes.title,

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, Image, StyleSheet } from 'react-native';
 import { Text, TextInput } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import { saveSettings } from '../logic/storage';
@@ -121,7 +121,10 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
         <Pressable onPress={onBack} style={styles.back}>
           <Text style={styles.backText}>‹</Text>
         </Pressable>
-        <Text style={styles.headerText}>{t.header}</Text>
+        <View style={styles.headerCenter}>
+          <Image source={require('../../assets/logo.png')} style={styles.headerLogo} accessible={false} />
+          <Text style={styles.headerText}>{t.header}</Text>
+        </View>
         <View style={styles.back} />
       </View>
 
@@ -238,6 +241,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   back: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
   backText: { fontSize: 32, color: colors.text },
+  headerCenter: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headerLogo: { width: 32, height: 32 },
   headerText: { flexShrink: 1, textAlign: 'center', fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
   title: { fontSize: 22, fontWeight: 'bold', color: colors.text },
   label: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text, marginTop: 18, marginBottom: 8 },

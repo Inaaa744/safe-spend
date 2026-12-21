@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, ToastAndroid } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
 import { getSettings, saveSettings } from './src/logic/storage';
 import { auth, logOut } from './src/logic/firebase';
 import {
@@ -32,6 +33,10 @@ const EXIT_MESSAGE = {
 const EXIT_WINDOW_MS = 2000;
 
 const logNotificationError = (error) => console.log('notifications error:', error);
+
+// Keep the logo splash up until the first screen is ready (see `ready`),
+// so the app never flashes an empty white page on start
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function App() {
   // Screens the user has passed through; the last one is on screen.
@@ -96,6 +101,10 @@ export default function App() {
       .catch((error) => console.log('startup error:', error))
       .finally(() => setReady(true));
   }, []);
+
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
 
   // Coming back to the app (e.g. from the home screen) also counts as opening it
   useEffect(() => {

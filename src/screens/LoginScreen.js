@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Pressable, ScrollView, StyleSheet, Alert } from 'react-native';
+import { View, Pressable, ScrollView, Image, StyleSheet, Alert } from 'react-native';
 import { Text, TextInput } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import { logInWithPhone, authErrorType } from '../logic/firebase';
@@ -102,7 +102,10 @@ export default function LoginScreen({ language, onBack, onSignUp, onEnter }) {
         <Pressable onPress={onBack} style={styles.back}>
           <Text style={styles.backText}>‹</Text>
         </Pressable>
-        <Text style={styles.headerText}>{t.header}</Text>
+        <View style={styles.headerCenter}>
+          <Image source={require('../../assets/logo.png')} style={styles.headerLogo} accessible={false} />
+          <Text style={styles.headerText}>{t.header}</Text>
+        </View>
         <View style={styles.back} />
       </View>
 
@@ -181,6 +184,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },
   back: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
   backText: { fontSize: 32, color: colors.text },
+  headerCenter: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headerLogo: { width: 32, height: 32 },
   headerText: { flexShrink: 1, textAlign: 'center', fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
   title: { fontSize: 24, fontWeight: 'bold', color: colors.text },
   muted: { fontSize: fontSizes.body, color: colors.textMuted, marginTop: 6 },
