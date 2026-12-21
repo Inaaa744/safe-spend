@@ -147,7 +147,7 @@ export default function WorkPersonalScreen({ language, onBack }) {
     ) : (
       items.map((item) => (
         <View key={item.id} style={styles.item}>
-          <SourceIcon name={item.category} size={36} />
+          <SourceIcon name={item.category} kind={item.kind} size={36} />
           <View style={styles.itemText}>
             <Text style={styles.itemTitle}>{categoryLabel(item.category, language)}</Text>
             <Text style={type.muted}>

@@ -162,7 +162,7 @@ export default function HistoryScreen({ language, onTab }) {
               onLongPress={() => confirmDelete(entry)}
               accessibilityHint={t.hint}
             >
-              <SourceIcon name={entry.category} size={40} />
+              <SourceIcon name={entry.category} kind={isIncome ? 'income' : entry.kind} size={40} />
               <View style={[styles.entryText, { minWidth: 80 * scale }]}>
                 <Text style={styles.entryTitle}>{labelOf(entry)}</Text>
                 <Text style={type.muted}>{formatDayTime(entry.date, language)}</Text>

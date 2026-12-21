@@ -22,6 +22,7 @@ import {
 import { addTransaction, getTransactions } from '../logic/storage';
 import { validateEntry } from '../logic/validation';
 import { formatRM } from '../logic/calculations';
+import SourceIcon from '../components/SourceIcon';
 import { INCOME_SOURCES, EXPENSE_CATEGORIES, categoryLabel } from '../categories';
 
 const content = {
@@ -154,12 +155,14 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
   };
 
   // keys: category keys from categories.js
-  const chips = (keys, selected, setSelected) => (
+  // iconKind: icon colour, 'income' or the chosen 'work' / 'personal'
+  const chips = (keys, selected, setSelected, iconKind) => (
     <View style={styles.chips} accessibilityRole="radiogroup">
       {keys.map((key, index) => (
         <Chip
           key={key}
           label={categoryLabel(key, language)}
+          icon={<SourceIcon name={key} kind={iconKind} size={28} />}
           selected={selected === index}
           onPress={() => setSelected(index)}
         />
@@ -208,7 +211,7 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
               </Pressable>
             )}
             <Text style={styles.label}>{t.from}</Text>
-            {chips(INCOME_SOURCES, source, setSource)}
+            {chips(INCOME_SOURCES, source, setSource, 'income')}
           </>
         ) : (
           <>
@@ -243,7 +246,7 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
             </View>
             <Text style={styles.help}>{t.hint}</Text>
             <Text style={styles.label}>{t.category}</Text>
-            {chips(EXPENSE_CATEGORIES, category, setCategory)}
+            {chips(EXPENSE_CATEGORIES, category, setCategory, kind)}
           </>
         )}
       </ScrollView>

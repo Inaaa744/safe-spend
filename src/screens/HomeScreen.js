@@ -308,7 +308,7 @@ export default function HomeScreen({
           const isIncome = entry.type === 'income';
           return (
             <View key={entry.id} style={styles.entry}>
-              <SourceIcon name={entry.category} size={40} />
+              <SourceIcon name={entry.category} kind={isIncome ? 'income' : entry.kind} size={40} />
               <View style={[styles.entryText, { minWidth: 80 * scale }]}>
                 <Text style={styles.entryTitle}>{categoryLabel(entry.category, language)}</Text>
                 <Text style={type.muted}>{formatTime(entry.date)}</Text>
