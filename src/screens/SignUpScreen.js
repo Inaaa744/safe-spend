@@ -5,7 +5,7 @@ import { colors, fontSizes } from '../theme';
 import { saveSettings } from '../logic/storage';
 import { signUpWithPhone, authErrorType } from '../logic/firebase';
 import { validatePhone, validatePin } from '../logic/validation';
-import { JOBS } from '../jobs';
+import { JOB_KEYS, jobName } from '../jobs';
 
 const content = {
   EN: {
@@ -41,12 +41,12 @@ const content = {
     phone: 'Nombor telefon',
     pin: 'Buat PIN 6 digit',
     show: 'Papar',
-    hide: 'Sorok',
+    hide: 'Sembunyi',
     work: 'Apa kerja anda?',
     bills: 'Bil wajib bulanan (RM), pilihan',
     billsPlaceholder: 'cth. 600',
-    billsHelp: 'Safe Spend simpan sikit setiap hari untuk bil ini. Boleh tambah kemudian.',
-    lock: '🔒 Hidupkan kunci app dengan PIN',
+    billsHelp: 'Safe Spend simpan sedikit setiap hari untuk bil ini. Boleh tambah kemudian.',
+    lock: '🔒 Hidupkan kunci aplikasi dengan PIN',
     create: 'Buat akaun',
     have: 'Sudah ada akaun? ',
     login: 'Log masuk',
@@ -65,7 +65,7 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [showPin, setShowPin] = useState(false);
-  const [job, setJob] = useState(null);
+  const [job, setJob] = useState(''); // a key from jobs.js, '' = not picked
   const [bills, setBills] = useState('');
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -92,7 +92,7 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
       await saveSettings({
         name: name.trim(),
         phone,
-        job: job === null ? '' : JOBS[language][job],
+        job, // saved as a key, shown in the language on screen
         monthlyBills: Number(bills) || 0,
         language: language.toLowerCase(),
       });
@@ -173,13 +173,15 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
 
       <Text style={styles.label}>{t.work}</Text>
       <View style={styles.chips}>
-        {JOBS[language].map((item, index) => (
+        {JOB_KEYS.map((key) => (
           <Pressable
-            key={item}
-            onPress={() => setJob(index)}
-            style={[styles.chip, job === index && styles.primaryFill]}
+            key={key}
+            onPress={() => setJob(key)}
+            style={[styles.chip, job === key && styles.primaryFill]}
           >
-            <Text style={[styles.chipText, job === index && styles.onPrimary]}>{item}</Text>
+            <Text style={[styles.chipText, job === key && styles.onPrimary]}>
+              {jobName(key, language)}
+            </Text>
           </Pressable>
         ))}
       </View>

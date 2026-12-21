@@ -8,6 +8,7 @@ import { getTransactions, getSettings, getUnreadCount } from '../logic/storage';
 import { getSafeToSpend, formatRM } from '../logic/calculations';
 import { useTextScale } from '../textSize';
 import { isToday, formatTime } from '../utils/dates';
+import { categoryLabel } from '../categories';
 
 const content = {
   EN: {
@@ -80,7 +81,7 @@ const content = {
       unread === 0
         ? 'Notifikasi, tiada yang belum dibaca'
         : `Notifikasi, ${unread} belum dibaca`,
-    hiddenLabel: 'Jumlah disorok, tekan untuk lihat',
+    hiddenLabel: 'Jumlah disembunyikan, tekan untuk lihat',
     tapToShow: 'Tekan jumlah untuk lihat',
     seeAll: 'Lihat semua',
     empty: 'Belum ada catatan hari ini. Tambah yang pertama di atas.',
@@ -238,7 +239,7 @@ export default function HomeScreen({
             <View key={entry.id} style={styles.entry}>
               <SourceIcon name={entry.category} size={36} />
               <View style={[styles.entryText, { minWidth: 80 * scale }]}>
-                <Text style={styles.entryTitle}>{entry.category}</Text>
+                <Text style={styles.entryTitle}>{categoryLabel(entry.category, language)}</Text>
                 <Text style={styles.muted}>{formatTime(entry.date)}</Text>
               </View>
               <Text style={styles.tag}>{isIncome ? t.tags.income : t.tags[entry.kind]}</Text>

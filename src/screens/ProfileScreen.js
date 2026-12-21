@@ -5,7 +5,8 @@ import { colors, fontSizes } from '../theme';
 import BottomTabs from '../components/BottomTabs';
 import { getSettings, saveSettings, getTransactions } from '../logic/storage';
 import { formatRM } from '../logic/calculations';
-import { JOBS, jobIndex, jobLabel } from '../jobs';
+import { JOB_KEYS, jobKey, jobName, jobLabel } from '../jobs';
+import { categoryLabel } from '../categories';
 
 const content = {
   EN: {
@@ -47,7 +48,7 @@ const content = {
     pin: 'Tukar PIN',
     help: 'Bantuan: cara Safe Spend berfungsi',
     logout: 'Log keluar',
-    soon: 'Akan datang dalam versi akan datang.',
+    soon: 'Tersedia dalam versi seterusnya.',
     helpText:
       'Rekod pendapatan dan belanja anda. Safe Spend asingkan wang untuk bil anda, kemudian tunjuk berapa yang selamat dibelanjakan hari ini.',
     noIncome: 'Belum ada pendapatan direkod',
@@ -75,14 +76,16 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
   const [nameText, setNameText] = useState('');
   const [nameError, setNameError] = useState('');
   const [editingJob, setEditingJob] = useState(false);
-  const [jobChoice, setJobChoice] = useState(-1);
+  const [jobChoice, setJobChoice] = useState(''); // a key from jobs.js, '' = none
   const [jobError, setJobError] = useState('');
 
   // Runs every time Profile is opened
   useEffect(() => {
     Promise.all([getSettings(), getTransactions()]).then(([saved, list]) => {
       setSettings(saved);
-      // "Income from": every different place the user has recorded income from
+      // "Income from": every different place the user has recorded income from.
+      // Entries come back with the source's key, so EN and BM entries of the
+      // same source count once; the label is picked when it is shown.
       const sources = list.filter((entry) => entry.type === 'income').map((entry) => entry.category);
       setPlatforms([...new Set(sources)]);
     });
@@ -121,18 +124,18 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
   };
 
   const startEditJob = () => {
-    setJobChoice(jobIndex(settings.job));
+    setJobChoice(jobKey(settings.job));
     setJobError('');
     setEditingJob(true);
   };
 
   const saveJob = async () => {
-    if (jobChoice === -1) {
+    if (jobChoice === '') {
       setJobError(t.jobError);
       return;
     }
-    // Kept in the language on screen, the same way Sign Up saves it
-    if (await save({ job: JOBS[language][jobChoice] }, setJobError)) setEditingJob(false);
+    // Saved as a key, the same way Sign Up saves it
+    if (await save({ job: jobChoice }, setJobError)) setEditingJob(false);
   };
 
   const startEditBills = () => {
@@ -236,20 +239,20 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
           {editingJob ? (
             <>
               <View style={styles.chips}>
-                {JOBS[language].map((item, index) => (
+                {JOB_KEYS.map((key) => (
                   <Pressable
-                    key={item}
+                    key={key}
                     onPress={() => {
-                      setJobChoice(index);
+                      setJobChoice(key);
                       setJobError('');
                     }}
-                    style={[styles.chip, jobChoice === index && styles.primaryFill]}
+                    style={[styles.chip, jobChoice === key && styles.primaryFill]}
                     accessibilityRole="radio"
-                    accessibilityState={{ selected: jobChoice === index }}
+                    accessibilityState={{ selected: jobChoice === key }}
                   >
-                    <Text style={[styles.chipText, jobChoice === index && styles.onPrimary]}>
-                      {jobChoice === index ? '✓ ' : ''}
-                      {item}
+                    <Text style={[styles.chipText, jobChoice === key && styles.onPrimary]}>
+                      {jobChoice === key ? '✓ ' : ''}
+                      {jobName(key, language)}
                     </Text>
                   </Pressable>
                 ))}
@@ -265,7 +268,7 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
             {platforms.length === 0 && <Text style={styles.muted}>{t.noIncome}</Text>}
             {platforms.map((p) => (
               <Text key={p} style={styles.pill}>
-                {p}
+                {categoryLabel(p, language)}
               </Text>
             ))}
           </View>

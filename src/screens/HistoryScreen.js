@@ -8,6 +8,7 @@ import { getTransactions, deleteTransaction } from '../logic/storage';
 import { formatRM } from '../logic/calculations';
 import { useTextScale } from '../textSize';
 import { formatDayTime } from '../utils/dates';
+import { categoryLabel } from '../categories';
 
 const content = {
   EN: {
@@ -51,18 +52,20 @@ export default function HistoryScreen({ language, onTab }) {
   }, []);
 
   const tagOf = (entry) => (entry.type === 'income' ? t.tags.income : t.tags[entry.kind]);
+  const labelOf = (entry) => categoryLabel(entry.category, language);
 
-  // Filter chips + search (matches the category or the tag, e.g. "fuel" or "work")
+  // Filter chips + search (matches the category or the tag as shown on
+  // screen, e.g. "fuel" or "work" in EN, "minyak" or "kerja" in BM)
   const search = query.trim().toLowerCase();
   const shown = (entries || []).filter((entry) => {
     if (filter === 1 && entry.type !== 'income') return false;
     if (filter === 2 && entry.type !== 'expense') return false;
-    const text = (entry.category + ' ' + tagOf(entry)).toLowerCase();
+    const text = (labelOf(entry) + ' ' + tagOf(entry)).toLowerCase();
     return text.includes(search);
   });
 
   const confirmDelete = (entry) => {
-    Alert.alert(t.deleteTitle, `${entry.category} · ${formatRM(entry.amount)}`, [
+    Alert.alert(t.deleteTitle, `${labelOf(entry)} · ${formatRM(entry.amount)}`, [
       { text: t.cancel, style: 'cancel' },
       {
         text: t.delete,
@@ -110,7 +113,7 @@ export default function HistoryScreen({ language, onTab }) {
           <Pressable key={entry.id} style={styles.entry} onLongPress={() => confirmDelete(entry)}>
             <SourceIcon name={entry.category} size={36} />
             <View style={[styles.entryText, { minWidth: 80 * scale }]}>
-              <Text style={styles.entryTitle}>{entry.category}</Text>
+              <Text style={styles.entryTitle}>{labelOf(entry)}</Text>
               <Text style={styles.muted}>{formatDayTime(entry.date, language)}</Text>
             </View>
             <Text style={styles.tag}>{tagOf(entry)}</Text>

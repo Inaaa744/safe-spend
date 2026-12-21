@@ -5,6 +5,7 @@ import { colors, fontSizes } from '../theme';
 import { getTransactions, updateTransaction } from '../logic/storage';
 import { getSafeToSpend, formatRM } from '../logic/calculations';
 import { isToday, formatTime } from '../utils/dates';
+import { categoryLabel } from '../categories';
 
 const content = {
   EN: {
@@ -98,7 +99,7 @@ export default function WorkPersonalScreen({ language, onBack }) {
       items.map((item) => (
         <View key={item.id} style={styles.item}>
           <View style={styles.itemText}>
-            <Text style={styles.itemTitle}>{item.category}</Text>
+            <Text style={styles.itemTitle}>{categoryLabel(item.category, language)}</Text>
             <Text style={styles.muted}>
               {formatRM(item.amount)} · {formatTime(item.date)}
             </Text>
