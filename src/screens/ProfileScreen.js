@@ -5,6 +5,7 @@ import { colors, fontSizes } from '../theme';
 import BottomTabs from '../components/BottomTabs';
 import { getSettings, saveSettings, getTransactions } from '../logic/storage';
 import { formatRM } from '../logic/calculations';
+import { JOBS, jobIndex, jobLabel } from '../jobs';
 
 const content = {
   EN: {
@@ -28,6 +29,11 @@ const content = {
     cancel: 'Cancel',
     billsError: 'Enter an amount like 600 or 600.50 (0 if you have none).',
     saveFailed: 'Could not save. Please try again.',
+    editName: 'Edit your name',
+    namePlaceholder: 'e.g. Amir',
+    nameError: 'Enter your name.',
+    changeWork: 'Change your work',
+    jobError: 'Pick the work you do.',
   },
   BM: {
     title: 'Profil',
@@ -50,6 +56,11 @@ const content = {
     cancel: 'Batal',
     billsError: 'Masukkan jumlah seperti 600 atau 600.50 (0 jika tiada).',
     saveFailed: 'Tidak dapat disimpan. Sila cuba lagi.',
+    editName: 'Ubah nama anda',
+    namePlaceholder: 'cth. Amir',
+    nameError: 'Masukkan nama anda.',
+    changeWork: 'Tukar kerja anda',
+    jobError: 'Pilih kerja yang anda buat.',
   },
 };
 
@@ -57,9 +68,15 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
   const t = content[language];
   const [settings, setSettings] = useState(null);
   const [platforms, setPlatforms] = useState([]);
-  const [editing, setEditing] = useState(false);
+  const [editingBills, setEditingBills] = useState(false);
   const [billsText, setBillsText] = useState('');
   const [billsError, setBillsError] = useState('');
+  const [editingName, setEditingName] = useState(false);
+  const [nameText, setNameText] = useState('');
+  const [nameError, setNameError] = useState('');
+  const [editingJob, setEditingJob] = useState(false);
+  const [jobChoice, setJobChoice] = useState(-1);
+  const [jobError, setJobError] = useState('');
 
   // Runs every time Profile is opened
   useEffect(() => {
@@ -75,10 +92,53 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
   const phone = settings?.phone ? '+60 ' + settings.phone : '';
   const bills = settings ? settings.monthlyBills : 0;
 
-  const startEdit = () => {
+  // Saves the changes, then shows the saved settings again.
+  // Returns false (and shows the error) if saving failed.
+  const save = async (changes, setError) => {
+    try {
+      await saveSettings(changes);
+      setSettings(await getSettings());
+      return true;
+    } catch {
+      setError(t.saveFailed);
+      return false;
+    }
+  };
+
+  const startEditName = () => {
+    setNameText(name);
+    setNameError('');
+    setEditingName(true);
+  };
+
+  const saveName = async () => {
+    const text = nameText.trim();
+    if (text === '') {
+      setNameError(t.nameError);
+      return;
+    }
+    if (await save({ name: text }, setNameError)) setEditingName(false);
+  };
+
+  const startEditJob = () => {
+    setJobChoice(jobIndex(settings.job));
+    setJobError('');
+    setEditingJob(true);
+  };
+
+  const saveJob = async () => {
+    if (jobChoice === -1) {
+      setJobError(t.jobError);
+      return;
+    }
+    // Kept in the language on screen, the same way Sign Up saves it
+    if (await save({ job: JOBS[language][jobChoice] }, setJobError)) setEditingJob(false);
+  };
+
+  const startEditBills = () => {
     setBillsText(String(bills));
     setBillsError('');
-    setEditing(true);
+    setEditingBills(true);
   };
 
   const saveBills = async () => {
@@ -88,14 +148,20 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
       setBillsError(t.billsError);
       return;
     }
-    try {
-      await saveSettings({ monthlyBills: Number(text) });
-      setSettings(await getSettings());
-      setEditing(false);
-    } catch {
-      setBillsError(t.saveFailed);
-    }
+    if (await save({ monthlyBills: Number(text) }, setBillsError)) setEditingBills(false);
   };
+
+  // Cancel / Save under an open editor
+  const editButtons = (onCancel, onSave) => (
+    <View style={styles.editRow}>
+      <Pressable style={styles.small} onPress={onCancel} accessibilityRole="button">
+        <Text style={styles.smallText}>{t.cancel}</Text>
+      </Pressable>
+      <Pressable style={[styles.small, styles.primaryFill]} onPress={onSave} accessibilityRole="button">
+        <Text style={[styles.smallText, styles.onPrimary]}>{t.save}</Text>
+      </Pressable>
+    </View>
+  );
 
   const menu = [
     [t.settings, onSettings],
@@ -113,20 +179,86 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
             <Text style={styles.avatarText}>{name ? name[0].toUpperCase() : '👤'}</Text>
           </View>
           <View style={styles.userText}>
-            <Text style={styles.name}>{name || '—'}</Text>
+            {editingName ? (
+              <View style={styles.inputBox}>
+                <TextInput
+                  style={[styles.input, styles.nameInput]}
+                  value={nameText}
+                  onChangeText={(value) => {
+                    setNameText(value);
+                    setNameError('');
+                  }}
+                  placeholder={t.namePlaceholder}
+                  placeholderTextColor={colors.textMuted}
+                  accessibilityLabel={t.editName}
+                  maxLength={40}
+                  autoFocus
+                />
+              </View>
+            ) : (
+              <Text style={styles.name}>{name || '—'}</Text>
+            )}
             {phone !== '' && <Text style={styles.muted}>{phone}</Text>}
           </View>
-          <Pressable style={styles.small}>
-            <Text style={styles.smallText}>{t.edit}</Text>
-          </Pressable>
+          {!editingName && settings && (
+            <Pressable
+              style={styles.small}
+              onPress={startEditName}
+              accessibilityRole="button"
+              accessibilityLabel={t.editName}
+            >
+              <Text style={styles.smallText}>{t.edit}</Text>
+            </Pressable>
+          )}
         </View>
+        {editingName && (
+          <>
+            {nameError !== '' && <Text style={styles.error}>{nameError}</Text>}
+            {editButtons(() => setEditingName(false), saveName)}
+          </>
+        )}
 
         <View style={styles.card}>
           <View style={styles.cardTop}>
             <Text style={styles.smallCaps}>{t.myWork}</Text>
-            <Text style={styles.link}>{t.change}</Text>
+            {!editingJob && settings && (
+              <Pressable
+                onPress={startEditJob}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={t.changeWork}
+              >
+                <Text style={styles.link}>{t.change}</Text>
+              </Pressable>
+            )}
           </View>
-          <Text style={styles.work}>{settings?.job || '—'}</Text>
+          {editingJob ? (
+            <>
+              <View style={styles.chips}>
+                {JOBS[language].map((item, index) => (
+                  <Pressable
+                    key={item}
+                    onPress={() => {
+                      setJobChoice(index);
+                      setJobError('');
+                    }}
+                    style={[styles.chip, jobChoice === index && styles.primaryFill]}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: jobChoice === index }}
+                  >
+                    <Text style={[styles.chipText, jobChoice === index && styles.onPrimary]}>
+                      {jobChoice === index ? '✓ ' : ''}
+                      {item}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+              {jobError !== '' && <Text style={styles.error}>{jobError}</Text>}
+              {editButtons(() => setEditingJob(false), saveJob)}
+            </>
+          ) : (
+            <Text style={styles.work}>{jobLabel(settings?.job, language) || '—'}</Text>
+          )}
           <View style={styles.platformRow}>
             <Text style={styles.muted}>{t.platforms}</Text>
             {platforms.length === 0 && <Text style={styles.muted}>{t.noIncome}</Text>}
@@ -141,16 +273,16 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
         <View style={styles.card}>
           <View style={styles.cardTop}>
             <Text style={styles.smallCaps}>{t.billsTitle}</Text>
-            {!editing && settings && (
-              <Pressable onPress={startEdit} hitSlop={10}>
+            {!editingBills && settings && (
+              <Pressable onPress={startEditBills} hitSlop={10} accessibilityRole="button">
                 <Text style={styles.link}>{t.edit}</Text>
               </Pressable>
             )}
           </View>
 
-          {editing ? (
+          {editingBills ? (
             <>
-              <View style={styles.billsInput}>
+              <View style={styles.inputBox}>
                 <Text style={styles.prefix}>RM</Text>
                 <TextInput
                   style={styles.input}
@@ -164,14 +296,7 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
                 />
               </View>
               {billsError !== '' && <Text style={styles.error}>{billsError}</Text>}
-              <View style={styles.editRow}>
-                <Pressable style={styles.small} onPress={() => setEditing(false)}>
-                  <Text style={styles.smallText}>{t.cancel}</Text>
-                </Pressable>
-                <Pressable style={[styles.small, styles.primaryFill]} onPress={saveBills}>
-                  <Text style={[styles.smallText, styles.onPrimary]}>{t.save}</Text>
-                </Pressable>
-              </View>
+              {editButtons(() => setEditingBills(false), saveBills)}
             </>
           ) : (
             <Text style={styles.work}>{formatRM(bills)}</Text>
@@ -233,7 +358,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     overflow: 'hidden',
   },
-  billsInput: {
+  inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
@@ -245,6 +370,17 @@ const styles = StyleSheet.create({
   },
   prefix: { fontSize: fontSizes.body, color: colors.textMuted, marginRight: 8 },
   input: { flex: 1, paddingVertical: 10, fontSize: 20, fontWeight: 'bold', color: colors.text },
+  nameInput: { fontSize: 18, paddingVertical: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 8 },
+  chip: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 20,
+    backgroundColor: colors.background,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+  chipText: { fontSize: fontSizes.small, color: colors.text },
   error: { fontSize: fontSizes.small, color: colors.danger, marginTop: 6 },
   editRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginVertical: 8 },
   primaryFill: { backgroundColor: colors.primary, borderColor: colors.primary },

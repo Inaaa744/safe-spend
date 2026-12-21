@@ -5,6 +5,7 @@ import { colors, fontSizes } from '../theme';
 import { saveSettings } from '../logic/storage';
 import { signUpWithPhone, authErrorType } from '../logic/firebase';
 import { validatePhone, validatePin } from '../logic/validation';
+import { JOBS } from '../jobs';
 
 const content = {
   EN: {
@@ -17,7 +18,6 @@ const content = {
     show: 'Show',
     hide: 'Hide',
     work: 'What work do you do?',
-    jobs: ['Delivery rider', 'E-hailing driver', 'Food seller', 'Freelancer', 'Other'],
     bills: 'Monthly must-pay bills (RM), optional',
     billsPlaceholder: 'e.g. 600',
     billsHelp: 'Safe Spend sets aside a little each day for these. You can add it later.',
@@ -43,7 +43,6 @@ const content = {
     show: 'Papar',
     hide: 'Sorok',
     work: 'Apa kerja anda?',
-    jobs: ['Rider penghantaran', 'Pemandu e-hailing', 'Penjual makanan', 'Freelancer', 'Lain-lain'],
     bills: 'Bil wajib bulanan (RM), pilihan',
     billsPlaceholder: 'cth. 600',
     billsHelp: 'Safe Spend simpan sikit setiap hari untuk bil ini. Boleh tambah kemudian.',
@@ -94,7 +93,7 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
       await saveSettings({
         name: name.trim(),
         phone,
-        job: job === null ? '' : t.jobs[job],
+        job: job === null ? '' : JOBS[language][job],
         monthlyBills: Number(bills) || 0,
         language: language.toLowerCase(),
       });
@@ -175,7 +174,7 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
 
       <Text style={styles.label}>{t.work}</Text>
       <View style={styles.chips}>
-        {t.jobs.map((item, index) => (
+        {JOBS[language].map((item, index) => (
           <Pressable
             key={item}
             onPress={() => setJob(index)}
