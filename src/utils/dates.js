@@ -20,6 +20,13 @@ export function isToday(isoDate) {
   return sameDay(new Date(isoDate), new Date());
 }
 
+// "2026-12-21" for the phone's local day, to remember "already done today"
+export function dayKey(date) {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
 // "10:30 am"
 export function formatTime(isoDate) {
   const date = new Date(isoDate);
