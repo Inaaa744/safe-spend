@@ -1,5 +1,4 @@
 // storage.js — saves and loads Safe Spend data in Firebase Firestore
-// The function names are the same as before, so the screens don't need to change.
 import {
   collection,
   doc,
