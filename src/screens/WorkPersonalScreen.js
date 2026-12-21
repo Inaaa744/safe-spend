@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
 import { Text } from '../components/ScaledText';
 import LoadError from '../components/LoadError';
+import DonutChart, { percentages } from '../components/DonutChart';
 import { colors, fontSizes, kinds } from '../theme';
 import { getTransactions, updateTransaction } from '../logic/storage';
 import { getSafeToSpend, formatRM } from '../logic/calculations';
@@ -17,6 +18,10 @@ const content = {
     personal: 'Personal',
     bills: 'Set aside for bills',
     safe: 'Safe to spend',
+    personalSpending: 'Personal spending',
+    chartTitle: "Today's spending",
+    total: 'Total',
+    chartLabel: (parts, total) => `Donut chart of today's spending, total ${total}. ${parts}.`,
     workList: 'WORK COSTS',
     personalList: 'PERSONAL',
     toPersonal: 'Move to Personal',
@@ -34,6 +39,10 @@ const content = {
     personal: 'Peribadi',
     bills: 'Diketepikan untuk bil',
     safe: 'Selamat dibelanjakan',
+    personalSpending: 'Belanja peribadi',
+    chartTitle: 'Perbelanjaan hari ini',
+    total: 'Jumlah',
+    chartLabel: (parts, total) => `Carta donut perbelanjaan hari ini, jumlah ${total}. ${parts}.`,
     workList: 'KOS KERJA',
     personalList: 'PERIBADI',
     toPersonal: 'Pindah ke Peribadi',
@@ -90,7 +99,25 @@ export default function WorkPersonalScreen({ language, onBack }) {
   const earned = summary.earned;
   const bills = summary.billsSetAside;
   const safe = summary.safeToSpend;
-  const share = (value) => ({ flex: Math.max(value, 0.001) });
+
+  // Where today's money went: work costs, personal spending and bills
+  const segments = [
+    { key: 'work', label: t.workCosts, value: workTotal, color: kinds.work.chart, icon: kinds.work.icon },
+    {
+      key: 'personal',
+      label: t.personalSpending,
+      value: personalTotal,
+      color: kinds.personal.chart,
+      icon: kinds.personal.icon,
+    },
+    { key: 'bills', label: t.bills, value: bills, color: kinds.bills.chart, icon: kinds.bills.icon },
+  ];
+  const shares = percentages(segments.map((s) => Math.max(0, s.value)));
+  const chartTotal = segments.reduce((sum, s) => sum + Math.max(0, s.value), 0);
+  const chartLabel = t.chartLabel(
+    segments.map((s, i) => `${s.label} ${money(s.value)}, ${shares[i]}%`).join('; '),
+    money(chartTotal)
+  );
 
   // Save the new group, then reload so every number on screen is up to date
   const move = async (item, toPersonal) => {
@@ -151,26 +178,20 @@ export default function WorkPersonalScreen({ language, onBack }) {
             <Text style={styles.muted}>
               {t.earned} {money(earned)} − {t.workCosts.toLowerCase()} {money(workTotal)}
             </Text>
+          </View>
 
-            <View style={styles.bar}>
-              <View style={[styles.seg, styles.segDark, share(workTotal)]} />
-              <View style={[styles.seg, styles.segMid, share(personalTotal)]} />
-              <View style={[styles.seg, styles.segLight, share(bills)]} />
-              <View style={[styles.seg, styles.segSafe, share(safe)]} />
+          <View style={styles.chartCard}>
+            <Text style={styles.chartTitle}>{t.chartTitle}</Text>
+            <DonutChart
+              segments={segments}
+              format={money}
+              centerLabel={t.total}
+              accessibilityLabel={chartLabel}
+            />
+            <View style={styles.safeRow}>
+              <Text style={styles.safeLabel}>{t.safe}</Text>
+              <Text style={styles.safeValue}>{money(safe)}</Text>
             </View>
-
-            {[
-              [t.workCosts, workTotal, styles.segDark],
-              [t.personal, personalTotal, styles.segMid],
-              [t.bills, bills, styles.segLight],
-              [t.safe, safe, styles.segSafe],
-            ].map(([label, value, swatch]) => (
-              <View key={label} style={styles.legend}>
-                <View style={[styles.dot, swatch]} />
-                <Text style={styles.legendText}>{label}</Text>
-                <Text style={styles.legendValue}>{money(value)}</Text>
-              </View>
-            ))}
           </View>
 
           <View style={styles.listHeader}>
@@ -210,16 +231,26 @@ const styles = StyleSheet.create({
   smallCaps: { flexShrink: 1, fontSize: fontSizes.xs, fontWeight: '700', color: colors.textMuted },
   big: { fontSize: 36, fontWeight: 'bold', color: colors.text, marginTop: 2 },
   muted: { fontSize: fontSizes.small, color: colors.textMuted },
-  bar: { flexDirection: 'row', height: 14, borderRadius: 7, overflow: 'hidden', marginTop: 14, marginBottom: 10 },
-  seg: { height: 14 },
-  segDark: { backgroundColor: kinds.work.chart },
-  segMid: { backgroundColor: kinds.personal.chart },
-  segLight: { backgroundColor: kinds.bills.chart },
-  segSafe: { backgroundColor: colors.primary },
-  legend: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
-  dot: { width: 12, height: 12, borderRadius: 6, marginRight: 8 },
-  legendText: { flex: 1, marginRight: 8, fontSize: fontSizes.small, color: colors.text },
-  legendValue: { fontSize: fontSizes.small, fontWeight: '700', color: colors.text },
+  chartCard: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 16,
+    padding: 16,
+    marginTop: 12,
+  },
+  chartTitle: { fontSize: fontSizes.md, fontWeight: '700', color: colors.text, marginBottom: 12 },
+  safeRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  safeLabel: { flexShrink: 1, fontSize: fontSizes.md, color: colors.text },
+  safeValue: { fontSize: fontSizes.md, fontWeight: '700', color: colors.text },
   listHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',

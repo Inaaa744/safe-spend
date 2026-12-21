@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Text } from '../components/ScaledText';
-import { colors, fontSizes, kinds } from '../theme';
+import { colors, fontSizes, chartNeutral } from '../theme';
 import BottomTabs from '../components/BottomTabs';
 import LoadError from '../components/LoadError';
 import { getTransactions } from '../logic/storage';
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   barLabel: { fontSize: fontSizes.small, color: colors.textMuted, marginBottom: 4 },
   track: { height: 12, borderRadius: 6, backgroundColor: colors.background, marginBottom: 12, overflow: 'hidden' },
   fill: { height: 12, backgroundColor: colors.primary },
-  fillSoft: { backgroundColor: kinds.bills.chart },
+  fillSoft: { backgroundColor: chartNeutral },
   rowBetween: {
     flexDirection: 'row',
     justifyContent: 'space-between',

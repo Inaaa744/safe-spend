@@ -46,8 +46,13 @@ export const kinds = {
   work: { text: '#1E3A8A', background: '#DBEAFE', chart: '#1D4ED8', icon: 'briefcase' },
   personal: { text: '#9A3412', background: '#FFEDD5', chart: '#EA580C', icon: 'person' },
   income: { text: '#3F5A0E', background: '#E8F3D2', chart: '#4D6B12', icon: 'arrow-down-circle' },
-  bills: { text: '#334155', background: '#E2E8F0', chart: '#64748B', icon: 'receipt' },
+  bills: { text: '#134E4A', background: '#CCFBF1', chart: '#0D9488', icon: 'receipt' },
 };
+// Work, Personal and Bills chart colours together pass the colour-blind
+// separation check (all pairs, on white and on the card tint).
+
+// Neutral bar for comparisons that are not work/personal (e.g. all expenses)
+export const chartNeutral = '#64748B';
 
 // Font sizes. Nothing smaller than 12.
 export const fontSizes = {
