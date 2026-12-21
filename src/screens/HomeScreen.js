@@ -4,7 +4,7 @@ import { Text } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import BottomTabs from '../components/BottomTabs';
 import SourceIcon from '../components/SourceIcon';
-import { getTransactions, getSettings } from '../logic/storage';
+import { getTransactions, getSettings, getUnreadCount } from '../logic/storage';
 import { getSafeToSpend, formatRM } from '../logic/calculations';
 import { useTextScale } from '../textSize';
 import { isToday, formatTime } from '../utils/dates';
@@ -39,7 +39,10 @@ const content = {
     addExpense: '- Add expense',
     entries: "Today's entries",
     seeAll: 'See all',
-    bellLabel: 'Notification settings',
+    bellLabel: (unread) =>
+      unread === 0
+        ? 'Notifications, none unread'
+        : `Notifications, ${unread} unread`,
     hiddenLabel: 'Amounts hidden, tap to show',
     tapToShow: 'Tap the amount to show',
     empty: 'No entries yet today. Add your first one above.',
@@ -73,7 +76,10 @@ const content = {
     addIncome: '+ Tambah pendapatan',
     addExpense: '- Tambah belanja',
     entries: 'Catatan hari ini',
-    bellLabel: 'Tetapan notifikasi',
+    bellLabel: (unread) =>
+      unread === 0
+        ? 'Notifikasi, tiada yang belum dibaca'
+        : `Notifikasi, ${unread} belum dibaca`,
     hiddenLabel: 'Jumlah disorok, tekan untuk lihat',
     tapToShow: 'Tekan jumlah untuk lihat',
     seeAll: 'Lihat semua',
@@ -88,7 +94,14 @@ const money = (value) => (value < 0 ? '- ' + formatRM(-value) : formatRM(value))
 // Shown instead of an amount when "Hide amounts on Home" is on
 const HIDDEN = 'RM ••••';
 
-export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense, onSettings }) {
+export default function HomeScreen({
+  language,
+  onTab,
+  onAddIncome,
+  onAddExpense,
+  onNotifications,
+  notificationsVersion,
+}) {
   const t = content[language];
   const scale = useTextScale();
   const [summary, setSummary] = useState(null);
@@ -97,6 +110,7 @@ export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense,
   // true while amounts are hidden. Tapping the big amount shows them until the
   // user leaves Home; Home opens fresh next time, so they are hidden again.
   const [hidden, setHidden] = useState(false);
+  const [unread, setUnread] = useState(0);
 
   // Screens are opened fresh each time in App.js, so this runs every time Home is shown
   useEffect(() => {
@@ -109,6 +123,12 @@ export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense,
       }
     );
   }, []);
+
+  // Unread count for the bell. App.js changes notificationsVersion when it
+  // adds an item while Home is open, so the red dot shows up right away.
+  useEffect(() => {
+    getUnreadCount().then(setUnread);
+  }, [notificationsVersion]);
 
   const spent = summary ? summary.personalSpent : 0;
   const budget = summary ? summary.personalBudget : 0;
@@ -140,12 +160,13 @@ export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense,
             <Text style={styles.muted}>{t.today}</Text>
           </View>
           <Pressable
-            onPress={onSettings}
+            onPress={onNotifications}
             style={styles.bellButton}
             accessibilityRole="button"
-            accessibilityLabel={t.bellLabel}
+            accessibilityLabel={t.bellLabel(unread)}
           >
             <Text style={styles.bell}>🔔</Text>
+            {unread > 0 && <View style={styles.dot} />}
           </Pressable>
         </View>
         {summary && (
@@ -244,6 +265,17 @@ const styles = StyleSheet.create({
   muted: { fontSize: fontSizes.small, color: colors.textMuted },
   bellButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   bell: { fontSize: 22 },
+  dot: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.danger,
+    borderWidth: 1.5,
+    borderColor: colors.background,
+  },
   hero: {
     backgroundColor: colors.card,
     borderRadius: 16,

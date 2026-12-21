@@ -1,11 +1,12 @@
-// notifications.js — reminders and alerts shown on the phone.
+// notifications.js — reminders and alerts shown on the phone, and the
+// items they add to the in-app Notifications list.
 // Local notifications only: the phone schedules them itself, no push server.
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance, IosAuthorizationStatus } from 'expo-notifications';
-import { getSettings, saveSettings, getTransactions } from './storage';
+import { getSettings, saveSettings, getTransactions, addNotification } from './storage';
 import { getTodaySummary, formatRM, LOW_LIMIT } from './calculations';
-import { dayKey } from '../utils/dates';
+import { dayKey, isToday } from '../utils/dates';
 
 // Phone notifications only exist on Android and iOS (not on web)
 const supported = Platform.OS === 'android' || Platform.OS === 'ios';
@@ -17,10 +18,14 @@ const text = {
   EN: {
     daily: "Don't forget to record today's income and spending.",
     low: (amount) => `Running low: you have ${amount} safe to spend today.`,
+    lowTitle: 'Running low today',
+    missedTitle: "You haven't recorded anything today",
   },
   BM: {
     daily: 'Jangan lupa rekod pendapatan dan perbelanjaan hari ini.',
     low: (amount) => `Baki rendah: anda ada ${amount} selamat dibelanjakan hari ini.`,
+    lowTitle: 'Baki rendah hari ini',
+    missedTitle: 'Anda belum rekod apa-apa hari ini',
   },
 };
 
@@ -138,7 +143,9 @@ export async function clearPhoneNotifications() {
 }
 
 // After an entry is saved: if Safe to Spend has just dropped below
-// LOW_LIMIT, warn the user (at most once a day).
+// LOW_LIMIT, warn the user (at most once a day) on the phone and in the
+// Notifications list. The list item is added even if the phone does not
+// allow notifications.
 // entry is the saved entry ({ type, amount, ... }). Returns true if it warned.
 export async function checkLowAlert(entry, language) {
   const [settings, list] = await Promise.all([getSettings(), getTransactions()]);
@@ -152,6 +159,39 @@ export async function checkLowAlert(entry, language) {
   if (!(after < LOW_LIMIT && before >= LOW_LIMIT)) return false;
 
   await saveSettings({ lastLowAlertDay: today });
-  if (supported && (await hasPermission())) await showNow(text[language].low(money(after)));
+  const message = text[language].low(money(after));
+  await addNotification({ type: 'low', title: text[language].lowTitle, message });
+  if (supported && (await hasPermission())) await showNow(message);
+  return true;
+}
+
+let missedCheck = null; // the check running now, so two at once cannot add two items
+
+// When the app is opened: if the daily reminder is on, its time has passed
+// and nothing is recorded today, add "You haven't recorded anything today"
+// to the Notifications list (once a day). Returns true if it added the item.
+export function checkMissedReminder() {
+  if (!missedCheck) {
+    missedCheck = addMissedItem().finally(() => {
+      missedCheck = null;
+    });
+  }
+  return missedCheck;
+}
+
+async function addMissedItem() {
+  const settings = await getSettings();
+  const now = new Date();
+  const today = dayKey(now);
+  if (!settings.dailyReminder) return false;
+  if (now.getHours() < settings.reminderHour) return false;
+  if (settings.lastMissedDay === today) return false;
+
+  const list = await getTransactions();
+  if (list.some((entry) => isToday(entry.date))) return false;
+
+  await saveSettings({ lastMissedDay: today });
+  const t = text[languageOf(settings)];
+  await addNotification({ type: 'reminder', title: t.missedTitle, message: t.daily });
   return true;
 }

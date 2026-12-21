@@ -10,6 +10,7 @@ import {
   deleteDoc,
   query,
   orderBy,
+  where,
   writeBatch,
 } from 'firebase/firestore';
 import { db, ensureUser } from './firebase';
@@ -23,14 +24,17 @@ const DEFAULT_SETTINGS = {
   reminderHour: 21,      // 20 | 21 | 22 (8, 9 or 10 pm)
   lowAlert: false,       // phone notification when Safe to Spend drops below LOW_LIMIT
   lastLowAlertDay: '',   // 'YYYY-MM-DD' of the last low alert, so it fires once a day
+  lastMissedDay: '',     // 'YYYY-MM-DD' of the last "nothing recorded today" item
 };
 
-// Where this user's data lives: users/{uid} and users/{uid}/transactions
+// Where this user's data lives: users/{uid}, users/{uid}/transactions
+// and users/{uid}/notifications
 async function getRefs() {
   const user = await ensureUser();
   const userDoc = doc(db, 'users', user.uid);
   const transactionsCol = collection(userDoc, 'transactions');
-  return { userDoc, transactionsCol };
+  const notificationsCol = collection(userDoc, 'notifications');
+  return { userDoc, transactionsCol, notificationsCol };
 }
 
 // ---------- Transactions ----------
@@ -97,13 +101,69 @@ export async function saveSettings(changes) {
   await setDoc(userDoc, { settings: changes }, { merge: true });
 }
 
+// ---------- Notifications list ----------
+
+// Get all of this user's notifications (newest first)
+export async function getNotifications() {
+  try {
+    const { notificationsCol } = await getRefs();
+    const snapshot = await getDocs(query(notificationsCol, orderBy('date', 'desc')));
+    return snapshot.docs.map((d) => d.data());
+  } catch (error) {
+    console.log('getNotifications error:', error);
+    return [];
+  }
+}
+
+// Add an item to the list
+// item = { type: 'low' | 'reminder', title, message }
+export async function addNotification(item) {
+  const { notificationsCol } = await getRefs();
+  const newItem = {
+    id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+    type: item.type,
+    title: item.title,
+    message: item.message,
+    date: new Date().toISOString(),
+    read: false,
+  };
+  await setDoc(doc(notificationsCol, newItem.id), newItem);
+  return newItem;
+}
+
+// How many items the user has not seen yet (for the red dot on the bell)
+export async function getUnreadCount() {
+  try {
+    const { notificationsCol } = await getRefs();
+    const snapshot = await getDocs(query(notificationsCol, where('read', '==', false)));
+    return snapshot.size;
+  } catch (error) {
+    console.log('getUnreadCount error:', error);
+    return 0;
+  }
+}
+
+// Mark every unread item as read (when the list is opened)
+export async function markAllNotificationsRead() {
+  const { notificationsCol } = await getRefs();
+  const snapshot = await getDocs(query(notificationsCol, where('read', '==', false)));
+  if (snapshot.empty) return;
+  const batch = writeBatch(db);
+  snapshot.docs.forEach((d) => batch.update(d.ref, { read: true }));
+  await batch.commit();
+}
+
 // ---------- For testing only ----------
 
 export async function clearAllData() {
-  const { userDoc, transactionsCol } = await getRefs();
-  const snapshot = await getDocs(transactionsCol);
+  const { userDoc, transactionsCol, notificationsCol } = await getRefs();
+  const [snapshot, notifications] = await Promise.all([
+    getDocs(transactionsCol),
+    getDocs(notificationsCol),
+  ]);
   const batch = writeBatch(db);
   snapshot.docs.forEach((d) => batch.delete(d.ref));
+  notifications.docs.forEach((d) => batch.delete(d.ref));
   batch.set(userDoc, { settings: DEFAULT_SETTINGS }, { merge: true });
   await batch.commit();
 }
