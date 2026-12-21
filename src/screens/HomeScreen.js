@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
 import { Text } from '../components/ScaledText';
-import { colors, fontSizes } from '../theme';
+import { colors, fontSizes, status as statusColors, kinds } from '../theme';
 import BottomTabs from '../components/BottomTabs';
 import SourceIcon from '../components/SourceIcon';
 import LoadError from '../components/LoadError';
@@ -94,6 +94,13 @@ const content = {
 
 // formatRM, but shows "- RM 5.00" instead of "RM -5.00"
 const money = (value) => (value < 0 ? '- ' + formatRM(-value) : formatRM(value));
+
+// Blue for work, orange for personal, green for income (anything not
+// marked work counts as personal, the same as calculations.js)
+const tagColor = (kind) => {
+  const k = kinds[kind] || kinds.personal;
+  return { color: k.text, backgroundColor: k.background };
+};
 
 // Shown instead of an amount when "Hide amounts on Home" is on
 const HIDDEN = 'RM ••••';
@@ -206,7 +213,7 @@ export default function HomeScreen({
                 style={[
                   styles.status,
                   status === 'noIncome' && styles.neutral,
-                  (status === 'runningLow' || over) && styles.danger,
+                  { color: statusColors[status].text },
                 ]}
               >
                 {t.status[status]}
@@ -215,8 +222,7 @@ export default function HomeScreen({
                 <View
                   style={[
                     styles.fill,
-                    status === 'noIncome' && styles.fillNeutral,
-                    over && styles.fillDanger,
+                    { backgroundColor: statusColors[status].fill },
                     { width: percent + '%' },
                   ]}
                 />
@@ -273,7 +279,9 @@ export default function HomeScreen({
                 <Text style={styles.entryTitle}>{categoryLabel(entry.category, language)}</Text>
                 <Text style={styles.muted}>{formatTime(entry.date)}</Text>
               </View>
-              <Text style={styles.tag}>{isIncome ? t.tags.income : t.tags[entry.kind]}</Text>
+              <Text style={[styles.tag, tagColor(isIncome ? 'income' : entry.kind)]}>
+                {isIncome ? t.tags.income : t.tags[entry.kind]}
+              </Text>
               <Text style={styles.amount}>
                 {isIncome ? '+ ' : '- '}
                 {hidden ? HIDDEN : formatRM(entry.amount)}
@@ -328,8 +336,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fill: { height: 10, backgroundColor: colors.primary },
-  fillDanger: { backgroundColor: colors.danger },
-  fillNeutral: { backgroundColor: colors.textMuted },
   danger: { color: colors.danger },
   neutral: { color: colors.textMuted, fontWeight: '400' },
   empty: { textAlign: 'center', marginTop: 16 },
@@ -348,7 +354,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 10,
   },
-  statLabel: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
+  statLabel: { fontSize: fontSizes.xs, fontWeight: '700', color: colors.textMuted },
   statValue: { fontSize: fontSizes.body, fontWeight: 'bold', color: colors.text, marginTop: 4 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 14 },
   button: {
@@ -385,7 +391,7 @@ const styles = StyleSheet.create({
   entryText: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   entryTitle: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
   tag: {
-    fontSize: 10,
+    fontSize: fontSizes.xs,
     fontWeight: '700',
     color: colors.primary,
     backgroundColor: colors.card,

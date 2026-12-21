@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   title: { flexShrink: 1, fontSize: fontSizes.body, fontWeight: 'bold', color: colors.text },
   newTag: {
-    fontSize: 10,
+    fontSize: fontSizes.xs,
     fontWeight: '700',
     color: colors.onPrimary,
     backgroundColor: colors.primary,

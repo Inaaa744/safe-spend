@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
   back: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
   backText: { fontSize: 32, color: colors.text },
   headerText: { flexShrink: 1, textAlign: 'center', fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
-  section: { fontSize: 11, fontWeight: '700', color: colors.textMuted, marginTop: 24, marginBottom: 10 },
+  section: { fontSize: fontSizes.xs, fontWeight: '700', color: colors.textMuted, marginTop: 24, marginBottom: 10 },
   body: { fontSize: fontSizes.body, color: colors.text },
   muted: { fontSize: fontSizes.small, color: colors.textMuted, marginTop: 2 },
   segments: {
@@ -308,5 +308,5 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
   },
   disabled: { opacity: 0.55 },
-  soon: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
+  soon: { fontSize: fontSizes.xs, fontWeight: '700', color: colors.textMuted },
 });

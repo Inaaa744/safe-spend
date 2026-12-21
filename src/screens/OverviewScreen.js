@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Text } from '../components/ScaledText';
-import { colors, fontSizes } from '../theme';
+import { colors, fontSizes, kinds } from '../theme';
 import BottomTabs from '../components/BottomTabs';
 import LoadError from '../components/LoadError';
 import { getTransactions } from '../logic/storage';
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 24, fontWeight: 'bold', color: colors.text },
   muted: { fontSize: fontSizes.small, color: colors.textMuted, marginTop: 2 },
   hero: { backgroundColor: colors.card, borderRadius: 14, padding: 16, marginTop: 16 },
-  smallCaps: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
+  smallCaps: { fontSize: fontSizes.xs, fontWeight: '700', color: colors.textMuted },
   period: { fontSize: 12, color: colors.textMuted, marginTop: 1 },
   sectionPeriod: { fontSize: fontSizes.small, fontWeight: '400', color: colors.textMuted },
   big: { fontSize: 32, fontWeight: 'bold', color: colors.text, marginTop: 4 },
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   barLabel: { fontSize: fontSizes.small, color: colors.textMuted, marginBottom: 4 },
   track: { height: 12, borderRadius: 6, backgroundColor: colors.background, marginBottom: 12, overflow: 'hidden' },
   fill: { height: 12, backgroundColor: colors.primary },
-  fillSoft: { backgroundColor: '#5FA79F' },
+  fillSoft: { backgroundColor: kinds.bills.chart },
   rowBetween: {
     flexDirection: 'row',
     justifyContent: 'space-between',

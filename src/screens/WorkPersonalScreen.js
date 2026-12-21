@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
 import { Text } from '../components/ScaledText';
 import LoadError from '../components/LoadError';
-import { colors, fontSizes } from '../theme';
+import { colors, fontSizes, kinds } from '../theme';
 import { getTransactions, updateTransaction } from '../logic/storage';
 import { getSafeToSpend, formatRM } from '../logic/calculations';
 import { isToday, formatTime } from '../utils/dates';
@@ -207,14 +207,14 @@ const styles = StyleSheet.create({
     padding: 16,
     marginTop: 8,
   },
-  smallCaps: { flexShrink: 1, fontSize: 11, fontWeight: '700', color: colors.textMuted },
+  smallCaps: { flexShrink: 1, fontSize: fontSizes.xs, fontWeight: '700', color: colors.textMuted },
   big: { fontSize: 36, fontWeight: 'bold', color: colors.text, marginTop: 2 },
   muted: { fontSize: fontSizes.small, color: colors.textMuted },
   bar: { flexDirection: 'row', height: 14, borderRadius: 7, overflow: 'hidden', marginTop: 14, marginBottom: 10 },
   seg: { height: 14 },
-  segDark: { backgroundColor: '#10312B' },
-  segMid: { backgroundColor: '#5FA79F' },
-  segLight: { backgroundColor: '#A7D5CC' },
+  segDark: { backgroundColor: kinds.work.chart },
+  segMid: { backgroundColor: kinds.personal.chart },
+  segLight: { backgroundColor: kinds.bills.chart },
   segSafe: { backgroundColor: colors.primary },
   legend: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
   dot: { width: 12, height: 12, borderRadius: 6, marginRight: 8 },

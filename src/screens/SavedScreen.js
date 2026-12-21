@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 24, fontWeight: 'bold', color: colors.text, textAlign: 'center', marginTop: 18 },
   muted: { fontSize: fontSizes.small, color: colors.textMuted, textAlign: 'center', marginTop: 6 },
   card: { backgroundColor: colors.card, borderRadius: 14, padding: 16, marginTop: 24 },
-  smallCaps: { fontSize: 11, fontWeight: '700', color: colors.textMuted, textAlign: 'left' },
+  smallCaps: { fontSize: fontSizes.xs, fontWeight: '700', color: colors.textMuted, textAlign: 'left' },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginTop: 12 },
   rowLabel: { flexShrink: 1, textAlign: 'left' },
   value: { flexShrink: 1, textAlign: 'right', fontSize: fontSizes.body, fontWeight: '700', color: colors.text },

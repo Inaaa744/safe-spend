@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
 import { Text, TextInput } from '../components/ScaledText';
-import { colors, fontSizes } from '../theme';
+import { colors, fontSizes, kinds } from '../theme';
 import BottomTabs from '../components/BottomTabs';
 import SourceIcon from '../components/SourceIcon';
 import LoadError from '../components/LoadError';
@@ -40,6 +40,13 @@ const content = {
     tryAgain: 'Semak sambungan internet anda dan cuba lagi.',
     tags: { work: 'KERJA', personal: 'PERIBADI', income: 'PENDAPATAN' },
   },
+};
+
+// Blue for work, orange for personal, green for income (anything not
+// marked work counts as personal, the same as calculations.js)
+const tagColor = (entry) => {
+  const k = entry.type === 'income' ? kinds.income : kinds[entry.kind] || kinds.personal;
+  return { color: k.text, backgroundColor: k.background };
 };
 
 export default function HistoryScreen({ language, onTab }) {
@@ -138,7 +145,7 @@ export default function HistoryScreen({ language, onTab }) {
               <Text style={styles.entryTitle}>{labelOf(entry)}</Text>
               <Text style={styles.muted}>{formatDayTime(entry.date, language)}</Text>
             </View>
-            <Text style={styles.tag}>{tagOf(entry)}</Text>
+            <Text style={[styles.tag, tagColor(entry)]}>{tagOf(entry)}</Text>
             <Text style={styles.amount}>
               {entry.type === 'income' ? '+ ' : '- '}
               {formatRM(entry.amount)}
@@ -195,7 +202,7 @@ const styles = StyleSheet.create({
   entryText: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   entryTitle: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
   tag: {
-    fontSize: 10,
+    fontSize: fontSizes.xs,
     fontWeight: '700',
     color: colors.primary,
     backgroundColor: colors.card,

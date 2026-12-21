@@ -379,7 +379,7 @@ const styles = StyleSheet.create({
   smallText: { fontSize: fontSizes.small, fontWeight: '600', color: colors.primary },
   card: { backgroundColor: colors.card, borderRadius: 14, padding: 14, marginTop: 14 },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  smallCaps: { flexShrink: 1, fontSize: 11, fontWeight: '700', color: colors.textMuted },
+  smallCaps: { flexShrink: 1, fontSize: fontSizes.xs, fontWeight: '700', color: colors.textMuted },
   link: { fontSize: fontSizes.small, fontWeight: '700', color: colors.primary },
   work: { fontSize: 22, fontWeight: 'bold', color: colors.text, marginVertical: 6 },
   platformRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
