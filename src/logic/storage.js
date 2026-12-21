@@ -18,6 +18,7 @@ const DEFAULT_SETTINGS = {
   monthlyBills: 0,       // must-pay bills per month (RM)
   textSize: 'standard',  // 'standard' | 'large' | 'extraLarge'
   language: 'en',        // 'en' | 'bm'
+  hideAmounts: false,    // show "RM ••••" on Home until tapped
 };
 
 // Where this user's data lives: users/{uid} and users/{uid}/transactions

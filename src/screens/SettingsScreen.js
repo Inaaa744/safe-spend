@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, Switch, StyleSheet } from 'react-native';
 import { Text } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
+import { getSettings, saveSettings } from '../logic/storage';
 
 const content = {
   EN: {
@@ -61,6 +62,16 @@ export default function SettingsScreen({ language, setLanguage, textSize, setTex
   const [lock, setLock] = useState(true);
   const [hide, setHide] = useState(false);
 
+  // Show the switches as this user last saved them
+  useEffect(() => {
+    getSettings().then((saved) => setHide(saved.hideAmounts));
+  }, []);
+
+  const changeHide = (value) => {
+    setHide(value);
+    saveSettings({ hideAmounts: value }).catch((error) => console.log('saveSettings error:', error));
+  };
+
   const segments = (items, selected, onSelect) => (
     <View style={styles.segments}>
       {items.map((label, index) => (
@@ -84,7 +95,12 @@ export default function SettingsScreen({ language, setLanguage, textSize, setTex
         <Text style={styles.body}>{title}</Text>
         <Text style={styles.muted}>{sub}</Text>
       </View>
-      <Switch value={value} onValueChange={setValue} trackColor={{ true: colors.primary }} />
+      <Switch
+        value={value}
+        onValueChange={setValue}
+        trackColor={{ true: colors.primary }}
+        accessibilityLabel={title}
+      />
     </View>
   );
 
@@ -132,7 +148,7 @@ export default function SettingsScreen({ language, setLanguage, textSize, setTex
 
       <Text style={styles.section}>{t.privacy}</Text>
       {toggle(t.lock, t.lockSub, lock, setLock)}
-      {toggle(t.hide, t.hideSub, hide, setHide)}
+      {toggle(t.hide, t.hideSub, hide, changeHide)}
 
       <View style={[styles.toggleRow, styles.disabled]}>
         <View style={styles.toggleText}>

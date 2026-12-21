@@ -40,6 +40,8 @@ const content = {
     entries: "Today's entries",
     seeAll: 'See all',
     bellLabel: 'Notification settings',
+    hiddenLabel: 'Amounts hidden, tap to show',
+    tapToShow: 'Tap the amount to show',
     empty: 'No entries yet today. Add your first one above.',
     tags: { income: 'INCOME', work: 'WORK', personal: 'PERSONAL' },
   },
@@ -72,6 +74,8 @@ const content = {
     addExpense: '- Tambah belanja',
     entries: 'Catatan hari ini',
     bellLabel: 'Tetapan notifikasi',
+    hiddenLabel: 'Jumlah disorok, tekan untuk lihat',
+    tapToShow: 'Tekan jumlah untuk lihat',
     seeAll: 'Lihat semua',
     empty: 'Belum ada catatan hari ini. Tambah yang pertama di atas.',
     tags: { income: 'PENDAPATAN', work: 'KERJA', personal: 'PERIBADI' },
@@ -81,12 +85,18 @@ const content = {
 // formatRM, but shows "- RM 5.00" instead of "RM -5.00"
 const money = (value) => (value < 0 ? '- ' + formatRM(-value) : formatRM(value));
 
+// Shown instead of an amount when "Hide amounts on Home" is on
+const HIDDEN = 'RM ••••';
+
 export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense, onSettings }) {
   const t = content[language];
   const scale = useTextScale();
   const [summary, setSummary] = useState(null);
   const [entries, setEntries] = useState([]);
   const [name, setName] = useState('');
+  // true while amounts are hidden. Tapping the big amount shows them until the
+  // user leaves Home; Home opens fresh next time, so they are hidden again.
+  const [hidden, setHidden] = useState(false);
 
   // Screens are opened fresh each time in App.js, so this runs every time Home is shown
   useEffect(() => {
@@ -95,6 +105,7 @@ export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense,
         setSummary(todaySummary);
         setEntries(list.filter((entry) => isToday(entry.date)));
         setName(settings.name || '');
+        setHidden(settings.hideAmounts);
       }
     );
   }, []);
@@ -104,6 +115,7 @@ export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense,
   let percent = spent > 0 ? 100 : 0;
   if (budget > 0) percent = Math.min(100, Math.round((spent / budget) * 100));
   const over = summary && summary.status === 'overBudget';
+  const show = (value) => (hidden ? HIDDEN : money(value));
 
   const showHow = () => {
     const values = [
@@ -115,7 +127,7 @@ export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense,
       summary.personalSpent,
       summary.safeToSpend,
     ];
-    const lines = t.howLines.map((label, index) => `${label}: ${money(values[index])}`);
+    const lines = t.howLines.map((label, index) => `${label}: ${show(values[index])}`);
     Alert.alert(t.how, lines.join('\n'), undefined, { cancelable: true });
   };
 
@@ -140,7 +152,18 @@ export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense,
           <>
             <View style={styles.hero}>
               <Text style={styles.smallCaps}>{t.safe}</Text>
-              <Text style={[styles.big, over && styles.danger]}>{money(summary.safeToSpend)}</Text>
+              {hidden ? (
+                <Pressable
+                  onPress={() => setHidden(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.hiddenLabel}
+                >
+                  <Text style={styles.big}>{HIDDEN}</Text>
+                  <Text style={styles.muted}>👁 {t.tapToShow}</Text>
+                </Pressable>
+              ) : (
+                <Text style={[styles.big, over && styles.danger]}>{money(summary.safeToSpend)}</Text>
+              )}
               <Text style={[styles.status, summary.status !== 'onTrack' && styles.danger]}>
                 {t.status[summary.status]}
               </Text>
@@ -148,7 +171,7 @@ export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense,
                 <View style={[styles.fill, over && styles.fillDanger, { width: percent + '%' }]} />
               </View>
               <Text style={styles.muted}>
-                {money(spent)} {t.spentOf} {money(budget)} {t.planned}
+                {show(spent)} {t.spentOf} {show(budget)} {t.planned}
               </Text>
               <Pressable onPress={showHow}>
                 <Text style={styles.how}>{t.how}</Text>
@@ -163,7 +186,7 @@ export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense,
               ].map(([label, value]) => (
                 <View key={label} style={styles.stat}>
                   <Text style={styles.statLabel}>{label}</Text>
-                  <Text style={styles.statValue}>{money(value)}</Text>
+                  <Text style={styles.statValue}>{show(value)}</Text>
                 </View>
               ))}
             </View>
@@ -200,7 +223,7 @@ export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense,
               <Text style={styles.tag}>{isIncome ? t.tags.income : t.tags[entry.kind]}</Text>
               <Text style={styles.amount}>
                 {isIncome ? '+ ' : '- '}
-                {formatRM(entry.amount)}
+                {hidden ? HIDDEN : formatRM(entry.amount)}
               </Text>
             </View>
           );
