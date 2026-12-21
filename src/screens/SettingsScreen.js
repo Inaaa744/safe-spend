@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { View, Pressable, ScrollView, Switch, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, Switch, Linking, StyleSheet } from 'react-native';
 import { Text } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import { getSettings, saveSettings } from '../logic/storage';
+import { formatRM, LOW_LIMIT } from '../logic/calculations';
+import { askPermission, scheduleDailyReminder, cancelDailyReminder } from '../logic/notifications';
 
 const content = {
   EN: {
@@ -14,9 +16,14 @@ const content = {
     language: 'Language',
     reminders: 'REMINDERS',
     daily: 'Daily reminder to log',
-    dailySub: 'Every day at 9:00 pm',
+    dailySub: (time) => `Every day at ${time}`,
+    remindAt: 'Remind me at',
+    times: ['8:00 pm', '9:00 pm', '10:00 pm'],
     low: 'Low Safe-to-Spend alert',
-    lowSub: 'When it drops below RM 15.00',
+    lowSub: `When it drops below ${formatRM(LOW_LIMIT)}`,
+    blocked:
+      "Notifications are turned off for Safe Spend. To allow them, open your phone's Settings, find Safe Spend (under Apps on Android), tap Notifications and turn them on. Then turn this switch on again.",
+    openSettings: 'Open phone settings',
     privacy: 'PRIVACY & SECURITY',
     lock: 'Lock app with PIN',
     lockSub: 'Ask for your PIN each time you open it',
@@ -35,9 +42,14 @@ const content = {
     language: 'Bahasa',
     reminders: 'PERINGATAN',
     daily: 'Peringatan harian untuk rekod',
-    dailySub: 'Setiap hari pada 9:00 malam',
+    dailySub: (time) => `Setiap hari pada ${time}`,
+    remindAt: 'Ingatkan saya pada',
+    times: ['8:00 malam', '9:00 malam', '10:00 malam'],
     low: 'Amaran Selamat Dibelanjakan rendah',
-    lowSub: 'Apabila jatuh di bawah RM 15.00',
+    lowSub: `Apabila jatuh di bawah ${formatRM(LOW_LIMIT)}`,
+    blocked:
+      'Notifikasi dimatikan untuk Safe Spend. Untuk membenarkannya, buka Tetapan telefon anda, cari Safe Spend (di bawah Apl pada Android), tekan Notifikasi dan hidupkan. Kemudian hidupkan suis ini sekali lagi.',
+    openSettings: 'Buka tetapan telefon',
     privacy: 'PRIVASI & KESELAMATAN',
     lock: 'Kunci app dengan PIN',
     lockSub: 'Minta PIN setiap kali anda buka app',
@@ -52,25 +64,88 @@ const content = {
 // The names storage.js uses for each text size, in the same order as the buttons
 const sizeNames = ['standard', 'large', 'extraLarge'];
 
+// Reminder hours (24-hour clock), in the same order as the time buttons
+const reminderHours = [20, 21, 22];
+
+const save = (changes) =>
+  saveSettings(changes).catch((error) => console.log('saveSettings error:', error));
+const logError = (error) => console.log('notifications error:', error);
+
 export default function SettingsScreen({ language, setLanguage, textSize, setTextSize, onBack }) {
   const t = content[language];
   // App.js loads, saves and applies the text size to every screen
   const size = Math.max(0, sizeNames.indexOf(textSize));
   const changeSize = (index) => setTextSize(sizeNames[index]);
-  const [daily, setDaily] = useState(true);
-  const [low, setLow] = useState(true);
+  const [daily, setDaily] = useState(false);
+  const [hour, setHour] = useState(21);
+  const [low, setLow] = useState(false);
   const [lock, setLock] = useState(true);
   const [hide, setHide] = useState(false);
+  // true after the phone said no to notifications: shows how to allow them
+  const [blocked, setBlocked] = useState(false);
 
   // Show the switches as this user last saved them
   useEffect(() => {
-    getSettings().then((saved) => setHide(saved.hideAmounts));
+    getSettings().then((saved) => {
+      setDaily(saved.dailyReminder);
+      setHour(saved.reminderHour);
+      setLow(saved.lowAlert);
+      setHide(saved.hideAmounts);
+    });
   }, []);
+
+  // Turning on a notification switch first asks the phone for permission.
+  // Not allowed: the switch goes back off and the red message explains why.
+  const turnOn = async (setValue, onAllowed) => {
+    setValue(true);
+    const allowed = await askPermission().catch((error) => {
+      logError(error);
+      return false;
+    });
+    if (!allowed) {
+      setValue(false);
+      setBlocked(true);
+      return;
+    }
+    setBlocked(false);
+    onAllowed();
+  };
+
+  const changeDaily = (value) => {
+    if (!value) {
+      setDaily(false);
+      save({ dailyReminder: false });
+      cancelDailyReminder().catch(logError);
+      return;
+    }
+    turnOn(setDaily, () => {
+      save({ dailyReminder: true });
+      scheduleDailyReminder(hour, language).catch(logError);
+    });
+  };
+
+  const changeHour = (index) => {
+    const newHour = reminderHours[index];
+    setHour(newHour);
+    save({ reminderHour: newHour });
+    scheduleDailyReminder(newHour, language).catch(logError);
+  };
+
+  const changeLow = (value) => {
+    if (!value) {
+      setLow(false);
+      save({ lowAlert: false });
+      return;
+    }
+    turnOn(setLow, () => save({ lowAlert: true }));
+  };
 
   const changeHide = (value) => {
     setHide(value);
-    saveSettings({ hideAmounts: value }).catch((error) => console.log('saveSettings error:', error));
+    save({ hideAmounts: value });
   };
+
+  const hourIndex = Math.max(0, reminderHours.indexOf(hour));
 
   const segments = (items, selected, onSelect) => (
     <View style={styles.segments}>
@@ -79,6 +154,8 @@ export default function SettingsScreen({ language, setLanguage, textSize, setTex
           key={label}
           style={[styles.segment, selected === index && styles.primaryFill]}
           onPress={() => onSelect(index)}
+          accessibilityRole="radio"
+          accessibilityState={{ selected: selected === index }}
         >
           <Text style={[styles.segmentText, selected === index && styles.onPrimary]}>
             {selected === index ? '✓ ' : ''}
@@ -143,8 +220,22 @@ export default function SettingsScreen({ language, setLanguage, textSize, setTex
       </View>
 
       <Text style={styles.section}>{t.reminders}</Text>
-      {toggle(t.daily, t.dailySub, daily, setDaily)}
-      {toggle(t.low, t.lowSub, low, setLow)}
+      {toggle(t.daily, t.dailySub(t.times[hourIndex]), daily, changeDaily)}
+      {daily && (
+        <View style={styles.timeRow}>
+          <Text style={styles.body}>{t.remindAt}</Text>
+          {segments(t.times, hourIndex, changeHour)}
+        </View>
+      )}
+      {toggle(t.low, t.lowSub, low, changeLow)}
+      {blocked && (
+        <View style={styles.blocked}>
+          <Text style={styles.blockedText}>{t.blocked}</Text>
+          <Pressable onPress={() => Linking.openSettings()} hitSlop={10} accessibilityRole="button">
+            <Text style={styles.blockedLink}>{t.openSettings}</Text>
+          </Pressable>
+        </View>
+      )}
 
       <Text style={styles.section}>{t.privacy}</Text>
       {toggle(t.lock, t.lockSub, lock, setLock)}
@@ -204,6 +295,15 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   toggleText: { flex: 1 },
+  timeRow: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
+  blocked: { marginTop: 12, gap: 8 },
+  blockedText: { fontSize: fontSizes.small, color: colors.danger },
+  blockedLink: {
+    fontSize: fontSizes.small,
+    fontWeight: '700',
+    color: colors.danger,
+    textDecorationLine: 'underline',
+  },
   disabled: { opacity: 0.55 },
   soon: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
 });

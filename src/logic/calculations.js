@@ -1,7 +1,7 @@
 // calculations.js — works out the Safe-to-Spend amount
 import { getTransactions, getSettings } from './storage';
 
-const LOW_LIMIT = 10; // show "Running low" below RM10
+export const LOW_LIMIT = 10; // show "Running low" below RM10
 
 // Round to 2 decimal places (money)
 function round2(n) {

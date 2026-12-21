@@ -3,6 +3,12 @@ import { BackHandler, ToastAndroid } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { getSettings, saveSettings } from './src/logic/storage';
 import { auth, logOut } from './src/logic/firebase';
+import {
+  syncNotifications,
+  updateReminderLanguage,
+  clearPhoneNotifications,
+  checkLowAlert,
+} from './src/logic/notifications';
 import { TEXT_SCALES, TextScaleContext } from './src/textSize';
 import WelcomeScreen from './src/screens/WelcomeScreen';
 import LoginScreen from './src/screens/LoginScreen';
@@ -22,6 +28,8 @@ const EXIT_MESSAGE = {
   BM: 'Tekan kembali sekali lagi untuk keluar',
 };
 const EXIT_WINDOW_MS = 2000;
+
+const logNotificationError = (error) => console.log('notifications error:', error);
 
 export default function App() {
   // Screens the user has passed through; the last one is on screen.
@@ -56,6 +64,7 @@ export default function App() {
     const settings = await getSettings();
     setLanguage(settings.language === 'bm' ? 'BM' : 'EN');
     setTextSize(settings.textSize);
+    return settings;
   };
 
   // When the app opens, wait for the login saved on the phone.
@@ -84,6 +93,9 @@ export default function App() {
   const changeLanguage = (code) => {
     setLanguage(code);
     saveIfLoggedIn({ language: code.toLowerCase() });
+    // The daily reminder's text is fixed when it is scheduled: schedule it
+    // again in the new language
+    if (auth.currentUser) updateReminderLanguage(code).catch(logNotificationError);
   };
 
   // size is 'standard' | 'large' | 'extraLarge'; every screen updates right away
@@ -118,14 +130,19 @@ export default function App() {
   const goSignUp = () => setScreen('signup');
   const goHome = () => setScreen('home');
 
-  // After Log In or Sign Up: open Home with this user's settings
+  // After Log In or Sign Up: open Home with this user's settings, and
+  // schedule their reminder on this phone again. (When the app just opens
+  // still logged in, the phone has kept it scheduled.)
   const enterApp = async () => {
-    await loadUserSettings();
+    const settings = await loadUserSettings();
+    syncNotifications(settings).catch(logNotificationError);
     resetTo('home');
   };
 
   // Sign out of Firebase so the next person on this phone sees only their own data
   const logOutAndLeave = async () => {
+    // This user's reminders must not pop up for the next person
+    await clearPhoneNotifications().catch(logNotificationError);
     try {
       await logOut();
     } catch (error) {
@@ -191,6 +208,8 @@ export default function App() {
           onBack={goHome}
           onSave={(entry) => {
             setLastEntry(entry);
+            // Warns (once a day) if this entry made Safe to Spend drop below RM 10
+            checkLowAlert(entry, language).catch(logNotificationError);
             // Replace Add Entry, so back from here goes to Home
             replaceScreen('saved');
           }}

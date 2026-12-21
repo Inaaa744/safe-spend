@@ -19,6 +19,10 @@ const DEFAULT_SETTINGS = {
   textSize: 'standard',  // 'standard' | 'large' | 'extraLarge'
   language: 'en',        // 'en' | 'bm'
   hideAmounts: false,    // show "RM ••••" on Home until tapped
+  dailyReminder: false,  // phone notification every day at reminderHour
+  reminderHour: 21,      // 20 | 21 | 22 (8, 9 or 10 pm)
+  lowAlert: false,       // phone notification when Safe to Spend drops below LOW_LIMIT
+  lastLowAlertDay: '',   // 'YYYY-MM-DD' of the last low alert, so it fires once a day
 };
 
 // Where this user's data lives: users/{uid} and users/{uid}/transactions
@@ -86,10 +90,11 @@ export async function getSettings() {
 }
 
 // Save only the settings that changed, e.g. saveSettings({ monthlyBills: 600 })
+// merge: true writes just these fields, so two saves at the same time
+// (e.g. a switch and a background alert) cannot undo each other.
 export async function saveSettings(changes) {
   const { userDoc } = await getRefs();
-  const current = await getSettings();
-  await setDoc(userDoc, { settings: { ...current, ...changes } }, { merge: true });
+  await setDoc(userDoc, { settings: changes }, { merge: true });
 }
 
 // ---------- For testing only ----------
