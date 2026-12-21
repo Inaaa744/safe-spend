@@ -2,6 +2,8 @@
 // The job is saved as a fixed key (e.g. 'delivery_rider') and shown in the
 // language on screen. Older accounts saved the label itself (in EN or BM);
 // jobKey() turns those into keys too.
+// With "Other", the user types their work: it is saved in settings as
+// jobNote (job stays 'other') and jobLabel() shows it instead of "Other".
 
 // In screen order
 export const JOB_KEYS = ['delivery_rider', 'ehailing_driver', 'food_seller', 'freelancer', 'other'];
@@ -34,8 +36,10 @@ export function jobName(key, language) {
   return LABELS[key][language];
 }
 
-// The saved job in the language on screen (or as saved, if it is not in the list)
-export function jobLabel(savedJob, language) {
+// The saved job in the language on screen (or as saved, if it is not in the list).
+// jobNote: what the user typed for "Other", shown instead of "Other".
+export function jobLabel(savedJob, language, jobNote) {
   const key = jobKey(savedJob);
+  if (key === 'other' && jobNote) return jobNote;
   return key ? jobName(key, language) : savedJob || '';
 }

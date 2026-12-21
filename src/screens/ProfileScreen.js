@@ -54,6 +54,9 @@ const content = {
     changeWork: 'Change your work',
     editBills: 'Edit your monthly bills',
     jobError: 'Pick the work you do.',
+    jobNote: 'What is your work?',
+    jobNotePlaceholder: 'Tailor',
+    jobNoteError: 'Please type your work.',
   },
   BM: {
     title: 'Profil',
@@ -83,6 +86,9 @@ const content = {
     changeWork: 'Tukar kerja anda',
     editBills: 'Ubah bil bulanan anda',
     jobError: 'Pilih kerja yang anda buat.',
+    jobNote: 'Apakah kerja anda?',
+    jobNotePlaceholder: 'Tukang jahit',
+    jobNoteError: 'Sila taip kerja anda.',
   },
 };
 
@@ -98,6 +104,7 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
   const [nameError, setNameError] = useState('');
   const [editingJob, setEditingJob] = useState(false);
   const [jobChoice, setJobChoice] = useState(''); // a key from jobs.js, '' = none
+  const [jobNoteText, setJobNoteText] = useState(''); // what the user typed for "Other"
   const [jobError, setJobError] = useState('');
   const [failed, setFailed] = useState(false); // true when the data could not be loaded
 
@@ -167,6 +174,7 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
 
   const startEditJob = () => {
     setJobChoice(jobKey(settings.job));
+    setJobNoteText(settings.jobNote || '');
     setJobError('');
     setEditingJob(true);
   };
@@ -176,8 +184,15 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
       setJobError(t.jobError);
       return;
     }
-    // Saved as a key, the same way Sign Up saves it
-    if (await save({ job: jobChoice }, setJobError)) setEditingJob(false);
+    const note = jobNoteText.trim();
+    if (jobChoice === 'other' && note === '') {
+      setJobError(t.jobNoteError);
+      return;
+    }
+    // Saved as a key, the same way Sign Up saves it. jobNote is only kept
+    // for "Other"; picking a listed job clears it.
+    const changes = { job: jobChoice, jobNote: jobChoice === 'other' ? note : '' };
+    if (await save(changes, setJobError)) setEditingJob(false);
   };
 
   const startEditBills = () => {
@@ -335,11 +350,32 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
                       />
                     ))}
                   </View>
+                  {jobChoice === 'other' && (
+                    <>
+                      <Text style={styles.fieldLabel}>{t.jobNote}</Text>
+                      <View style={[input.box, jobError === t.jobNoteError && input.error]}>
+                        <TextInput
+                          style={input.text}
+                          value={jobNoteText}
+                          onChangeText={(value) => {
+                            setJobNoteText(value);
+                            setJobError('');
+                          }}
+                          placeholder={t.jobNotePlaceholder}
+                          placeholderTextColor={colors.textMuted}
+                          maxLength={30}
+                          accessibilityLabel={t.jobNote}
+                        />
+                      </View>
+                    </>
+                  )}
                   <FieldError message={jobError} />
                   {editButtons(() => setEditingJob(false), saveJob)}
                 </>
               ) : (
-                <Text style={styles.work}>{jobLabel(settings?.job, language) || '—'}</Text>
+                <Text style={styles.work}>
+                  {jobLabel(settings?.job, language, settings?.jobNote) || '—'}
+                </Text>
               )}
               <View style={styles.platformRow}>
                 <Text style={type.muted}>{t.platforms}</Text>
@@ -441,6 +477,7 @@ const styles = StyleSheet.create({
   prefix: { fontSize: fontSizes.md, color: colors.textMuted, marginRight: spacing.sm },
   billsInput: { fontSize: fontSizes.xl, fontWeight: fontWeights.bold },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginVertical: spacing.sm },
+  fieldLabel: { ...type.body, fontWeight: fontWeights.semibold, marginTop: spacing.xs, marginBottom: spacing.sm },
   editRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm, marginVertical: spacing.sm },
   menuList: {
     marginTop: spacing.xxl,

@@ -26,6 +26,8 @@ const content = {
     showPin: 'Show PIN',
     hidePin: 'Hide PIN',
     work: 'What work do you do?',
+    jobNote: 'What is your work?',
+    jobNotePlaceholder: 'Tailor',
     bills: 'Monthly must-pay bills (RM), optional',
     billsPlaceholder: 'e.g. 600',
     billsHelp: 'Safe Spend sets aside a little each day for these. You can add it later.',
@@ -35,6 +37,7 @@ const content = {
     login: 'Log in',
     phoneError: 'Enter a phone number with 9 or 10 digits.',
     pinError: 'Your PIN must be exactly 6 numbers.',
+    jobNoteError: 'Please type your work.',
     billsError: 'Enter an amount like 600 or 600.50 (up to RM 100,000), or leave it empty.',
     fixErrors: 'Please fix the items marked in red.',
     saveFailed: 'Could not create your account. Please try again.',
@@ -54,6 +57,8 @@ const content = {
     showPin: 'Papar PIN',
     hidePin: 'Sembunyi PIN',
     work: 'Apa kerja anda?',
+    jobNote: 'Apakah kerja anda?',
+    jobNotePlaceholder: 'Tukang jahit',
     bills: 'Bil wajib bulanan (RM), pilihan',
     billsPlaceholder: 'cth. 600',
     billsHelp: 'Safe Spend simpan sedikit setiap hari untuk bil ini. Boleh tambah kemudian.',
@@ -63,6 +68,7 @@ const content = {
     login: 'Log masuk',
     phoneError: 'Masukkan nombor telefon 9 atau 10 digit.',
     pinError: 'PIN mesti tepat 6 nombor.',
+    jobNoteError: 'Sila taip kerja anda.',
     billsError: 'Masukkan jumlah seperti 600 atau 600.50 (sehingga RM 100,000), atau biarkan kosong.',
     fixErrors: 'Sila betulkan ruangan bertanda merah.',
     saveFailed: 'Tidak dapat buat akaun. Sila cuba lagi.',
@@ -78,6 +84,7 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
   const [pin, setPin] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [job, setJob] = useState(''); // a key from jobs.js, '' = not picked
+  const [jobNote, setJobNote] = useState(''); // what the user typed for "Other"
   const [bills, setBills] = useState('');
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -87,11 +94,13 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
   const createAccount = async () => {
     if (saving) return;
 
-    // Check phone, PIN and bills first (bills may be left empty)
+    // Check phone, PIN, the "Other" work and bills first (bills may be left empty)
     const found = {};
     const billsText = bills.trim();
+    const jobNoteText = jobNote.trim();
     if (!validatePhone(phone)) found.phone = t.phoneError;
     if (!validatePin(pin)) found.pin = t.pinError;
+    if (job === 'other' && jobNoteText === '') found.jobNote = t.jobNoteError;
     if (billsText !== '' && !validateBills(billsText)) found.bills = t.billsError;
     if (Object.keys(found).length > 0) {
       setErrors(found);
@@ -107,6 +116,8 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
         name: name.trim(),
         phone,
         job, // saved as a key, shown in the language on screen
+        // "Other": what the user typed, shown instead of "Other"
+        ...(job === 'other' ? { jobNote: jobNoteText } : {}),
         monthlyBills: billsText === '' ? 0 : Number(billsText),
         language: language.toLowerCase(),
       });
@@ -202,10 +213,33 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
               key={key}
               label={jobName(key, language)}
               selected={job === key}
-              onPress={() => setJob(key)}
+              onPress={() => {
+                setJob(key);
+                setErrors({ ...errors, jobNote: undefined });
+              }}
             />
           ))}
         </View>
+        {job === 'other' && (
+          <>
+            <Text style={styles.label}>{t.jobNote}</Text>
+            <View style={[input.box, errors.jobNote && input.error]}>
+              <TextInput
+                style={input.text}
+                value={jobNote}
+                onChangeText={(value) => {
+                  setJobNote(value);
+                  setErrors({ ...errors, jobNote: undefined });
+                }}
+                placeholder={t.jobNotePlaceholder}
+                placeholderTextColor={colors.textMuted}
+                maxLength={30}
+                accessibilityLabel={t.jobNote}
+              />
+            </View>
+            <FieldError message={errors.jobNote} />
+          </>
+        )}
 
         <Text style={styles.label}>{t.bills}</Text>
         <View style={[input.box, errors.bills && input.error]}>
@@ -235,7 +269,7 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
         </View>
         */}
 
-        {(errors.phone || errors.pin || errors.bills) && (
+        {(errors.phone || errors.pin || errors.jobNote || errors.bills) && (
           <FieldError message={t.fixErrors} center style={styles.formError} />
         )}
         <FieldError message={errors.form} center style={styles.formError} />
