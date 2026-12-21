@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, ToastAndroid } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { getSettings, saveSettings } from './src/logic/storage';
 import { auth, logOut } from './src/logic/firebase';
 import {
@@ -197,102 +198,104 @@ export default function App() {
   if (!ready) return null;
 
   return (
-    <TextScaleContext value={TEXT_SCALES[textSize] || 1}>
-      <StatusBar style="dark" />
-      {screen === 'welcome' && (
-        <WelcomeScreen
-          language={language}
-          setLanguage={changeLanguage}
-          onLogin={goLogin}
-          onSignUp={goSignUp}
-        />
-      )}
-      {screen === 'login' && (
-        <LoginScreen
-          language={language}
-          onBack={goWelcome}
-          onSignUp={goSignUp}
-          onEnter={enterApp}
-        />
-      )}
-      {screen === 'signup' && (
-        <SignUpScreen
-          language={language}
-          onBack={goWelcome}
-          onLogin={goLogin}
-          onEnter={enterApp}
-        />
-      )}
-      {screen === 'home' && (
-        <HomeScreen
-          language={language}
-          onAddIncome={() => goAdd('income')}
-          onAddExpense={() => goAdd('expense')}
-          onTab={goTab}
-          onNotifications={() => setScreen('notifications')}
-          notificationsVersion={notificationsVersion}
-        />
-      )}
-      {screen === 'notifications' && (
-        <NotificationsScreen
-          language={language}
-          onBack={goBack}
-          onSettings={() => setScreen('settings')}
-        />
-      )}
-      {screen === 'add' && (
-        <AddEntryScreen
-          key={addType}
-          language={language}
-          initialType={addType}
-          onBack={goHome}
-          onSave={(entry) => {
-            setLastEntry(entry);
-            // Warns (once a day) if this entry made Safe to Spend drop below RM 10
-            checkLowAlert(entry, language)
-              .then((warned) => warned && refreshBell())
-              .catch(logNotificationError);
-            // Replace Add Entry, so back from here goes to Home
-            replaceScreen('saved');
-          }}
-        />
-      )}
-      {screen === 'saved' && lastEntry && (
-        <SavedScreen
-          language={language}
-          entry={lastEntry}
-          onDashboard={goHome}
-          onHistory={() => replaceScreen('history')}
-        />
-      )}
-      {screen === 'history' && <HistoryScreen language={language} onTab={goTab} />}
-      {screen === 'overview' && (
-        <OverviewScreen
-          language={language}
-          onTab={goTab}
-          onSplit={() => setScreen('split')}
-        />
-      )}
-      {screen === 'split' && (
-        <WorkPersonalScreen language={language} onBack={() => setScreen('overview')} />
-      )}
-      {screen === 'profile' && (
-        <ProfileScreen
-          language={language}
-          onTab={goTab}
-          onSettings={() => setScreen('settings')}
-          onLogout={logOutAndLeave}
-        />
-      )}
-      {screen === 'settings' && (
-        <SettingsScreen
-          language={language}
-          setLanguage={changeLanguage}
-          textSize={textSize}
-          setTextSize={changeTextSize}
-          onBack={goBack}
-        />
-      )}
-    </TextScaleContext>
+    <SafeAreaProvider>
+      <TextScaleContext value={TEXT_SCALES[textSize] || 1}>
+        <StatusBar style="dark" />
+        {screen === 'welcome' && (
+          <WelcomeScreen
+            language={language}
+            setLanguage={changeLanguage}
+            onLogin={goLogin}
+            onSignUp={goSignUp}
+          />
+        )}
+        {screen === 'login' && (
+          <LoginScreen
+            language={language}
+            onBack={goWelcome}
+            onSignUp={goSignUp}
+            onEnter={enterApp}
+          />
+        )}
+        {screen === 'signup' && (
+          <SignUpScreen
+            language={language}
+            onBack={goWelcome}
+            onLogin={goLogin}
+            onEnter={enterApp}
+          />
+        )}
+        {screen === 'home' && (
+          <HomeScreen
+            language={language}
+            onAddIncome={() => goAdd('income')}
+            onAddExpense={() => goAdd('expense')}
+            onTab={goTab}
+            onNotifications={() => setScreen('notifications')}
+            notificationsVersion={notificationsVersion}
+          />
+        )}
+        {screen === 'notifications' && (
+          <NotificationsScreen
+            language={language}
+            onBack={goBack}
+            onSettings={() => setScreen('settings')}
+          />
+        )}
+        {screen === 'add' && (
+          <AddEntryScreen
+            key={addType}
+            language={language}
+            initialType={addType}
+            onBack={goHome}
+            onSave={(entry) => {
+              setLastEntry(entry);
+              // Warns (once a day) if this entry made Safe to Spend drop below RM 10
+              checkLowAlert(entry, language)
+                .then((warned) => warned && refreshBell())
+                .catch(logNotificationError);
+              // Replace Add Entry, so back from here goes to Home
+              replaceScreen('saved');
+            }}
+          />
+        )}
+        {screen === 'saved' && lastEntry && (
+          <SavedScreen
+            language={language}
+            entry={lastEntry}
+            onDashboard={goHome}
+            onHistory={() => replaceScreen('history')}
+          />
+        )}
+        {screen === 'history' && <HistoryScreen language={language} onTab={goTab} />}
+        {screen === 'overview' && (
+          <OverviewScreen
+            language={language}
+            onTab={goTab}
+            onSplit={() => setScreen('split')}
+          />
+        )}
+        {screen === 'split' && (
+          <WorkPersonalScreen language={language} onBack={() => setScreen('overview')} />
+        )}
+        {screen === 'profile' && (
+          <ProfileScreen
+            language={language}
+            onTab={goTab}
+            onSettings={() => setScreen('settings')}
+            onLogout={logOutAndLeave}
+          />
+        )}
+        {screen === 'settings' && (
+          <SettingsScreen
+            language={language}
+            setLanguage={changeLanguage}
+            textSize={textSize}
+            setTextSize={changeTextSize}
+            onBack={goBack}
+          />
+        )}
+      </TextScaleContext>
+    </SafeAreaProvider>
   );
 }
