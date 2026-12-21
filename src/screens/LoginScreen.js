@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { View, Pressable, ScrollView, StyleSheet, Alert } from 'react-native';
 import { Text, TextInput } from '../components/ScaledText';
-import { colors, fontSizes } from '../theme';import { logInWithPhone, authErrorType } from '../logic/firebase';
+import { colors, fontSizes } from '../theme';
+import { logInWithPhone, authErrorType } from '../logic/firebase';
 import { validatePhone, validatePin } from '../logic/validation';
 
 const content = {
@@ -18,7 +19,7 @@ const content = {
     forgot: 'Forgot PIN?',
     login: 'Log in',
     or: 'or',
-        forgotTitle: 'Forgot your PIN?',
+    forgotTitle: 'Forgot your PIN?',
     forgotMsg: 'To reset your PIN, please contact support.',
     fingerprint: 'Use fingerprint',
     secure: 'Log in with your phone number and PIN to see your records',
@@ -42,7 +43,7 @@ const content = {
     show: 'Papar',
     hide: 'Sorok',
     forgot: 'Lupa PIN?',
-        forgotTitle: 'Lupa PIN anda?',
+    forgotTitle: 'Lupa PIN anda?',
     forgotMsg: 'Untuk menetapkan semula PIN anda, sila hubungi sokongan.',
     login: 'Log masuk',
     or: 'atau',
@@ -145,13 +146,9 @@ export default function LoginScreen({ language, onBack, onSignUp, onEnter }) {
           <Text style={styles.link}>{showPin ? t.hide : t.show}</Text>
         </Pressable>
       </View>
-           <Pressable
-        style={styles.forgot}
-        onPress={() => Alert.alert(t.forgotTitle, t.forgotMsg)}
-      >
+      <Pressable style={styles.forgot} onPress={() => Alert.alert(t.forgotTitle, t.forgotMsg)}>
         <Text style={styles.link}>{t.forgot}</Text>
       </Pressable>
-       
 
       {error !== '' && <Text style={styles.error}>{error}</Text>}
       <Pressable
@@ -161,7 +158,7 @@ export default function LoginScreen({ language, onBack, onSignUp, onEnter }) {
       >
         <Text style={[styles.buttonText, styles.onPrimary]}>{t.login}</Text>
       </Pressable>
-            {/* Hidden for now – Future Work: fingerprint login
+      {/* Hidden for now – Future Work: fingerprint login
       <Text style={styles.or}>{t.or}</Text>
       <Pressable style={styles.button}>
         <Text style={styles.buttonText}>{t.fingerprint}</Text>

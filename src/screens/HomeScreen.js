@@ -39,7 +39,7 @@ const content = {
     addExpense: '- Add expense',
     entries: "Today's entries",
     seeAll: 'See all',
-        bellLabel: 'Notification settings',
+    bellLabel: 'Notification settings',
     empty: 'No entries yet today. Add your first one above.',
     tags: { income: 'INCOME', work: 'WORK', personal: 'PERSONAL' },
   },
@@ -71,7 +71,7 @@ const content = {
     addIncome: '+ Tambah pendapatan',
     addExpense: '- Tambah belanja',
     entries: 'Catatan hari ini',
-        bellLabel: 'Tetapan notifikasi',
+    bellLabel: 'Tetapan notifikasi',
     seeAll: 'Lihat semua',
     empty: 'Belum ada catatan hari ini. Tambah yang pertama di atas.',
     tags: { income: 'PENDAPATAN', work: 'KERJA', personal: 'PERIBADI' },
@@ -81,8 +81,8 @@ const content = {
 // formatRM, but shows "- RM 5.00" instead of "RM -5.00"
 const money = (value) => (value < 0 ? '- ' + formatRM(-value) : formatRM(value));
 
-
-export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense, onSettings }) {  const t = content[language];
+export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense, onSettings }) {
+  const t = content[language];
   const scale = useTextScale();
   const [summary, setSummary] = useState(null);
   const [entries, setEntries] = useState([]);
@@ -127,7 +127,7 @@ export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense,
             <Text style={styles.hi}>{name ? `${t.hi} ${name}` : t.hello}</Text>
             <Text style={styles.muted}>{t.today}</Text>
           </View>
-                    <Pressable
+          <Pressable
             onPress={onSettings}
             style={styles.bellButton}
             accessibilityRole="button"
@@ -135,7 +135,7 @@ export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense,
           >
             <Text style={styles.bell}>🔔</Text>
           </Pressable>
-          </View>
+        </View>
         {summary && (
           <>
             <View style={styles.hero}>
@@ -214,12 +214,12 @@ export default function HomeScreen({ language, onTab, onAddIncome, onAddExpense,
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-    bellButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   container: { paddingHorizontal: 20, paddingTop: 60, paddingBottom: 20 },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   topText: { flex: 1 },
   hi: { fontSize: 22, fontWeight: 'bold', color: colors.text },
   muted: { fontSize: fontSizes.small, color: colors.textMuted },
+  bellButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   bell: { fontSize: 22 },
   hero: {
     backgroundColor: colors.card,
