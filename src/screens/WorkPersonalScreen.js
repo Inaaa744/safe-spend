@@ -71,6 +71,7 @@ const emptySummary = {
   billsSetAside: 0,
   keptFromWork: 0,
   safeToSpend: 0,
+  hasIncome: false,
 };
 
 export default function WorkPersonalScreen({ language, onBack }) {
@@ -106,6 +107,9 @@ export default function WorkPersonalScreen({ language, onBack }) {
   const earned = summary.earned;
   const bills = summary.billsSetAside;
   const safe = summary.safeToSpend;
+  // Before today's first income, a negative amount is not a warning yet:
+  // show it neutral, the same as Home and Overview
+  const noIncome = !summary.hasIncome;
 
   // Where today's money went: work costs, personal spending and bills
   const segments = [
@@ -186,7 +190,12 @@ export default function WorkPersonalScreen({ language, onBack }) {
           <>
             <View style={styles.hero}>
               <Text style={type.caps}>{t.keptFromWork}</Text>
-              <Amount value={summary.keptFromWork} style={styles.big} iconSize={24} />
+              <Amount
+                value={summary.keptFromWork}
+                style={styles.big}
+                iconSize={24}
+                neutral={noIncome}
+              />
               <Text style={type.muted}>
                 {t.earned} {money(earned)} − {t.workCosts.toLowerCase()} {money(workTotal)}
               </Text>
@@ -205,7 +214,7 @@ export default function WorkPersonalScreen({ language, onBack }) {
               <View style={styles.safeRow}>
                 <Ionicons name="wallet-outline" size={20} color={colors.primary} />
                 <Text style={styles.safeLabel}>{t.safe}</Text>
-                <Amount value={safe} style={styles.safeValue} />
+                <Amount value={safe} style={styles.safeValue} neutral={noIncome} />
               </View>
             </View>
 
