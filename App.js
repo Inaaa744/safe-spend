@@ -140,6 +140,9 @@ export default function App() {
     setScreen('add');
   };
   const goTab = (tab) => setScreen(tab);
+    // Go to the screen we came from (like the Android back button)
+  const goBack = () =>
+    setHistory((current) => (current.length > 1 ? current.slice(0, -1) : current));
 
   if (!ready) return null;
 
@@ -171,11 +174,12 @@ export default function App() {
         />
       )}
       {screen === 'home' && (
-        <HomeScreen
+               <HomeScreen
           language={language}
           onAddIncome={() => goAdd('income')}
           onAddExpense={() => goAdd('expense')}
           onTab={goTab}
+          onSettings={() => setScreen('settings')}
         />
       )}
       {screen === 'add' && (
@@ -224,7 +228,7 @@ export default function App() {
           setLanguage={changeLanguage}
           textSize={textSize}
           setTextSize={changeTextSize}
-          onBack={() => setScreen('profile')}
+                   onBack={goBack}
         />
       )}
     </TextScaleContext>
