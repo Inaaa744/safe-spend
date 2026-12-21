@@ -1,3 +1,4 @@
+// HistoryScreen.js — "Your records": every saved entry, filtered by type; press and hold to delete
 import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -13,7 +14,7 @@ import { getTransactions, deleteTransaction } from '../logic/storage';
 import { formatRM } from '../logic/calculations';
 import { useTextScale } from '../textSize';
 import { formatDayTime } from '../utils/dates';
-import { categoryLabel, entryLabel } from '../categories';
+import { categoryLabel, entryLabel } from '../constants/categories';
 
 const content = {
   EN: {

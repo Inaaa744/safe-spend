@@ -1,3 +1,4 @@
+// HomeScreen.js — the dashboard: today's Safe to Spend, today's totals and today's entries
 import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -26,7 +27,7 @@ import { getTransactions, loadSettings, getUnreadCount } from '../logic/storage'
 import { getSafeToSpend, formatRM } from '../logic/calculations';
 import { useTextScale } from '../textSize';
 import { isToday, formatTime } from '../utils/dates';
-import { entryLabel } from '../categories';
+import { entryLabel } from '../constants/categories';
 
 const content = {
   EN: {

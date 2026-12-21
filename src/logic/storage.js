@@ -1,5 +1,4 @@
 // storage.js — saves and loads Safe Spend data in Firebase Firestore
-// The function names are the same as before, so the screens don't need to change.
 import {
   collection,
   doc,
@@ -14,7 +13,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db, ensureUser } from './firebase';
-import { categoryKey } from '../categories';
+import { categoryKey } from '../constants/categories';
 
 const DEFAULT_SETTINGS = {
   monthlyBills: 0,       // must-pay bills per month (RM)
@@ -164,20 +163,5 @@ export async function markAllNotificationsRead() {
   if (snapshot.empty) return;
   const batch = writeBatch(db);
   snapshot.docs.forEach((d) => batch.update(d.ref, { read: true }));
-  await batch.commit();
-}
-
-// ---------- For testing only ----------
-
-export async function clearAllData() {
-  const { userDoc, transactionsCol, notificationsCol } = await getRefs();
-  const [snapshot, notifications] = await Promise.all([
-    getDocs(transactionsCol),
-    getDocs(notificationsCol),
-  ]);
-  const batch = writeBatch(db);
-  snapshot.docs.forEach((d) => batch.delete(d.ref));
-  notifications.docs.forEach((d) => batch.delete(d.ref));
-  batch.set(userDoc, { settings: DEFAULT_SETTINGS }, { merge: true });
   await batch.commit();
 }

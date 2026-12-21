@@ -11,7 +11,7 @@ import {
 import { initializeFirestore, getFirestore } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// 👉 Replace this whole object with YOUR firebaseConfig from the Firebase website
+// The Firebase project's web config (public identifiers, not secrets)
 const firebaseConfig = {
   apiKey: "AIzaSyDUv5TyvJ5RyJJSawbFZNlBkmT4ZSDyvkU",
   authDomain: "safe-spend-6be77.firebaseapp.com",
@@ -28,7 +28,7 @@ const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 let auth;
 try {
   auth = initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) });
-} catch (e) {
+} catch {
   auth = getAuth(app); // already set up (e.g. after the app reloads)
 }
 
@@ -39,7 +39,7 @@ try {
     experimentalForceLongPolling: true,
     ignoreUndefinedProperties: true,
   });
-} catch (e) {
+} catch {
   db = getFirestore(app); // already set up
 }
 
@@ -55,7 +55,7 @@ export async function ensureUser() {
 // number becomes one behind the scenes (users never see it):
 // keep only digits, drop a leading 0, add @safespend.app.
 // 0123456789 and 123456789 both become 123456789@safespend.app.
-export function phoneToEmail(phone) {
+function phoneToEmail(phone) {
   const digits = String(phone).replace(/\D/g, '').replace(/^0/, '');
   return digits + '@safespend.app';
 }

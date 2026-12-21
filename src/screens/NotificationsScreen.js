@@ -1,3 +1,4 @@
+// NotificationsScreen.js — the in-app list of low-balance alerts and reminders
 import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -22,14 +23,12 @@ const content = {
     settings: 'Notification settings',
     empty: 'No notifications yet.',
     new: 'NEW',
-    back: 'Back',
   },
   BM: {
     header: 'Notifikasi',
     settings: 'Tetapan notifikasi',
     empty: 'Belum ada notifikasi.',
     new: 'BARU',
-    back: 'Kembali',
   },
 };
 

@@ -1,3 +1,4 @@
+// AddEntryScreen.js — Add Income / Add Expense: amount keypad, category and Work/Personal choice
 import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -24,7 +25,7 @@ import { addTransaction, getTransactions } from '../logic/storage';
 import { validateEntry } from '../logic/validation';
 import { formatRM } from '../logic/calculations';
 import SourceIcon from '../components/SourceIcon';
-import { INCOME_SOURCES, EXPENSE_CATEGORIES, categoryLabel, entryLabel } from '../categories';
+import { INCOME_SOURCES, EXPENSE_CATEGORIES, categoryLabel, entryLabel } from '../constants/categories';
 
 const content = {
   EN: {

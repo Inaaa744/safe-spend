@@ -1,3 +1,4 @@
+// SavedScreen.js — "Transaction Saved!" confirmation after adding an entry
 import { View, ScrollView, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '../components/ScaledText';
@@ -6,7 +7,7 @@ import Button from '../components/Button';
 import { colors, fontSizes, fontWeights, spacing, type, card } from '../theme';
 import { formatRM } from '../logic/calculations';
 import { formatDateTime } from '../utils/dates';
-import { entryLabel } from '../categories';
+import { entryLabel } from '../constants/categories';
 
 const content = {
   EN: {

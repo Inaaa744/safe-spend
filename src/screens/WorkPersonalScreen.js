@@ -1,3 +1,4 @@
+// WorkPersonalScreen.js — Work vs Personal: split of expenses, and moving entries between the two
 import { useEffect, useState } from 'react';
 import { View, ScrollView, Alert, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -14,7 +15,7 @@ import { colors, fontSizes, fontWeights, kinds, radius, spacing, type, card } fr
 import { getTransactions, updateTransaction } from '../logic/storage';
 import { getSafeToSpend, formatRM } from '../logic/calculations';
 import { isToday, formatTime } from '../utils/dates';
-import { entryLabel } from '../categories';
+import { entryLabel } from '../constants/categories';
 
 const content = {
   EN: {

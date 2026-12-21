@@ -1,3 +1,4 @@
+// Keypad.js — the on-screen number pad for typing an amount on Add Entry
 import { View, Pressable, Platform, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from './ScaledText';

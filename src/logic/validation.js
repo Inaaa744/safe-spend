@@ -3,7 +3,7 @@
 
 // Check the amount the user typed.
 // code: 'amountMissing' | 'decimals' | 'tooLarge' (or '' when ok)
-export function validateAmount(amount) {
+function validateAmount(amount) {
   const text = String(amount ?? '').trim();
   if (text === '') return { ok: false, code: 'amountMissing' };
 

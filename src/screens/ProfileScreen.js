@@ -1,3 +1,4 @@
+// ProfileScreen.js — name, work, monthly bills, income sources, settings and log out
 import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, Alert, Platform, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -8,6 +9,7 @@ import Chip from '../components/Chip';
 import FieldError from '../components/FieldError';
 import BottomTabs from '../components/BottomTabs';
 import LoadError from '../components/LoadError';
+import { features } from '../features';
 import {
   colors,
   fontSizes,
@@ -22,8 +24,8 @@ import {
 import { loadSettings, saveSettings, getTransactions } from '../logic/storage';
 import { formatRM } from '../logic/calculations';
 import { validateBills } from '../logic/validation';
-import { JOB_KEYS, jobKey, jobName, jobLabel } from '../jobs';
-import { entryLabel } from '../categories';
+import { JOB_KEYS, jobKey, jobName, jobLabel } from '../constants/jobs';
+import { entryLabel } from '../constants/categories';
 
 const content = {
   EN: {
@@ -245,8 +247,9 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
 
   const menu = [
     [t.settings, 'settings-outline', onSettings],
-    // Hidden for now – Future Work: Change PIN
-    // [t.pin, 'key-outline', () => Alert.alert(t.pin, t.soon, undefined, { cancelable: true })],
+    ...(features.changePin
+      ? [[t.pin, 'key-outline', () => Alert.alert(t.pin, t.soon, undefined, { cancelable: true })]]
+      : []),
     [t.help, 'help-circle-outline', () => Alert.alert('Safe Spend', t.helpText, undefined, { cancelable: true })],
   ];
 

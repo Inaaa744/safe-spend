@@ -1,3 +1,4 @@
+// SettingsScreen.js — text size, language, reminders and privacy settings
 import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, Switch, Linking, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -5,6 +6,7 @@ import { Text } from '../components/ScaledText';
 import Screen from '../components/Screen';
 import ScreenHeader from '../components/ScreenHeader';
 import Segmented from '../components/Segmented';
+import { features } from '../features';
 import { colors, fontSizes, fontWeights, radius, spacing, touch, type, card } from '../theme';
 import { getSettings, saveSettings } from '../logic/storage';
 import { formatRM, LOW_LIMIT } from '../logic/calculations';
@@ -84,6 +86,7 @@ export default function SettingsScreen({ language, setLanguage, textSize, setTex
   const [hour, setHour] = useState(21);
   const [low, setLow] = useState(false);
   const [hide, setHide] = useState(false);
+  const [lock, setLock] = useState(false); // only used when features.appLock is on
   // true after the phone said no to notifications: shows how to allow them
   const [blocked, setBlocked] = useState(false);
 
@@ -242,20 +245,18 @@ export default function SettingsScreen({ language, setLanguage, textSize, setTex
           {t.privacy}
         </Text>
         <View style={styles.group}>
-          {/* Hidden for now – Future Work: app lock with PIN (needs a lock state)
-          {toggle('lock-closed-outline', t.lock, t.lockSub, lock, setLock)}
-          */}
+          {features.appLock && toggle('lock-closed-outline', t.lock, t.lockSub, lock, setLock)}
           {toggle('eye-off-outline', t.hide, t.hideSub, hide, changeHide, true)}
 
-          {/* Hidden for now – Future Work: export records
-          <View style={[styles.toggleRow, styles.disabled]}>
-            <View style={styles.toggleText}>
-              <Text style={type.body}>{t.exportTitle}</Text>
-              <Text style={styles.sub}>{t.exportSub}</Text>
+          {features.exportRecords && (
+            <View style={[styles.toggleRow, styles.disabled]}>
+              <View style={styles.toggleText}>
+                <Text style={type.body}>{t.exportTitle}</Text>
+                <Text style={styles.sub}>{t.exportSub}</Text>
+              </View>
+              <Text style={styles.soon}>{t.soon}</Text>
             </View>
-            <Text style={styles.soon}>{t.soon}</Text>
-          </View>
-          */}
+          )}
         </View>
       </ScrollView>
     </Screen>

@@ -67,7 +67,7 @@ function isAllowed(permission) {
 }
 
 // Has the user allowed notifications for this app? (never shows a prompt)
-export async function hasPermission() {
+async function hasPermission() {
   if (!supported) return false;
   return isAllowed(await Notifications.getPermissionsAsync());
 }
