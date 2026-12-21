@@ -79,7 +79,6 @@ export default function SettingsScreen({ language, setLanguage, textSize, setTex
   const [daily, setDaily] = useState(false);
   const [hour, setHour] = useState(21);
   const [low, setLow] = useState(false);
-  const [lock, setLock] = useState(true);
   const [hide, setHide] = useState(false);
   // true after the phone said no to notifications: shows how to allow them
   const [blocked, setBlocked] = useState(false);
@@ -238,9 +237,12 @@ export default function SettingsScreen({ language, setLanguage, textSize, setTex
       )}
 
       <Text style={styles.section}>{t.privacy}</Text>
+      {/* Hidden for now – Future Work: app lock with PIN (needs a lock state)
       {toggle(t.lock, t.lockSub, lock, setLock)}
+      */}
       {toggle(t.hide, t.hideSub, hide, changeHide)}
 
+      {/* Hidden for now – Future Work: export records
       <View style={[styles.toggleRow, styles.disabled]}>
         <View style={styles.toggleText}>
           <Text style={styles.body}>{t.exportTitle}</Text>
@@ -248,6 +250,7 @@ export default function SettingsScreen({ language, setLanguage, textSize, setTex
         </View>
         <Text style={styles.soon}>{t.soon}</Text>
       </View>
+      */}
     </ScrollView>
   );
 }

@@ -165,7 +165,8 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
 
   const menu = [
     [t.settings, onSettings],
-    [t.pin, () => Alert.alert(t.pin, t.soon, undefined, { cancelable: true })],
+    // Hidden for now – Future Work: Change PIN
+    // [t.pin, () => Alert.alert(t.pin, t.soon, undefined, { cancelable: true })],
     [t.help, () => Alert.alert('Safe Spend', t.helpText, undefined, { cancelable: true })],
   ];
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Pressable, ScrollView, Switch, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Text, TextInput } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import { saveSettings } from '../logic/storage';
@@ -67,7 +67,6 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
   const [showPin, setShowPin] = useState(false);
   const [job, setJob] = useState(null);
   const [bills, setBills] = useState('');
-  const [appLock, setAppLock] = useState(true);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const t = content[language];
@@ -196,10 +195,12 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
       />
       <Text style={styles.help}>{t.billsHelp}</Text>
 
+      {/* Hidden for now – Future Work: app lock with PIN (needs an appLock state and Switch)
       <View style={styles.lockRow}>
         <Text style={styles.lockText}>{t.lock}</Text>
         <Switch value={appLock} onValueChange={setAppLock} trackColor={{ true: colors.primary }} />
       </View>
+      */}
 
       {(errors.phone || errors.pin) && (
         <Text style={[styles.error, styles.formError]}>{t.fixErrors}</Text>
