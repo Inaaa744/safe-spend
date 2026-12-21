@@ -6,6 +6,7 @@ import Screen from '../components/Screen';
 import Button from '../components/Button';
 import BottomTabs from '../components/BottomTabs';
 import LoadError from '../components/LoadError';
+import Amount from '../components/Amount';
 import {
   colors,
   fontSizes,
@@ -79,7 +80,6 @@ export default function OverviewScreen({ language, onTab, onSplit }) {
   const t = content[language];
   const [totals, setTotals] = useState(getTotals([]));
   const [safe, setSafe] = useState(0);
-  const [earnedToday, setEarnedToday] = useState(0);
   const [failed, setFailed] = useState(false); // true when the data could not be loaded
 
   const load = () =>
@@ -87,7 +87,6 @@ export default function OverviewScreen({ language, onTab, onSplit }) {
       .then(([list, summary]) => {
         setTotals(getTotals(list));
         setSafe(summary.safeToSpend);
-        setEarnedToday(summary.earned);
         setFailed(false);
       })
       .catch((error) => {
@@ -145,10 +144,8 @@ export default function OverviewScreen({ language, onTab, onSplit }) {
               <View style={styles.box}>
                 <Text style={type.caps}>{t.safe}</Text>
                 <Text style={styles.period}>{t.today}</Text>
-                {/* Not red before today's first income, the same as Home */}
-                <Text style={[styles.value, safe < 0 && earnedToday > 0 && styles.danger]}>
-                  {money(safe)}
-                </Text>
+                {/* Red with a warning icon below zero, the same as Home */}
+                <Amount value={safe} style={styles.value} />
               </View>
             </View>
 
@@ -214,7 +211,6 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   value: { fontSize: fontSizes.xl - 2, fontWeight: fontWeights.bold, color: colors.text, marginTop: spacing.xs },
-  danger: { color: colors.danger },
   section: { ...type.sectionTitle, marginTop: spacing.xxl, marginBottom: spacing.sm },
   panel: { ...card, gap: spacing.md },
   barRow: { gap: spacing.xs + 2 },

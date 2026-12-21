@@ -8,6 +8,7 @@ import IconButton from '../components/IconButton';
 import Tag from '../components/Tag';
 import BottomTabs from '../components/BottomTabs';
 import SourceIcon from '../components/SourceIcon';
+import Amount from '../components/Amount';
 import LoadError from '../components/LoadError';
 import {
   colors,
@@ -41,6 +42,7 @@ const content = {
     },
     spentOf: 'spent of',
     planned: 'planned budget',
+    noBudget: 'No personal budget left today',
     how: 'How is this calculated?',
     howLines: [
       'Earned today',
@@ -80,6 +82,7 @@ const content = {
     },
     spentOf: 'dibelanjakan daripada',
     planned: 'bajet dirancang',
+    noBudget: 'Tiada bajet peribadi lagi hari ini',
     how: 'Bagaimana ini dikira?',
     howLines: [
       'Pendapatan hari ini',
@@ -166,7 +169,6 @@ export default function HomeScreen({
   // spending, so it is not a warning yet: show a neutral grey hint instead
   const noIncome = !entries.some((entry) => entry.type === 'income');
   const status = summary && (noIncome ? 'noIncome' : summary.status);
-  const over = status === 'overBudget';
   const show = (value) => (hidden ? HIDDEN : money(value));
   const look = status ? statusColors[status] : statusColors.noIncome;
 
@@ -231,7 +233,7 @@ export default function HomeScreen({
                   </View>
                 </Pressable>
               ) : (
-                <Text style={[styles.big, over && styles.danger]}>{money(summary.safeToSpend)}</Text>
+                <Amount value={summary.safeToSpend} style={styles.big} iconSize={24} />
               )}
 
               <View style={[styles.status, { backgroundColor: look.background }]}>
@@ -245,7 +247,7 @@ export default function HomeScreen({
                 />
               </View>
               <Text style={type.muted}>
-                {show(spent)} {t.spentOf} {show(budget)} {t.planned}
+                {budget < 0 ? t.noBudget : `${show(spent)} ${t.spentOf} ${show(budget)} ${t.planned}`}
               </Text>
               <Pressable onPress={showHow} style={styles.howButton} accessibilityRole="button">
                 <Ionicons name="information-circle-outline" size={18} color={colors.primary} />
@@ -350,7 +352,6 @@ const styles = StyleSheet.create({
     color: colors.text,
     marginTop: spacing.xs,
   },
-  danger: { color: colors.danger },
   status: {
     flexDirection: 'row',
     alignItems: 'flex-start',

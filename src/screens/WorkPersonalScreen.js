@@ -8,6 +8,7 @@ import Button from '../components/Button';
 import Tag from '../components/Tag';
 import SourceIcon from '../components/SourceIcon';
 import LoadError from '../components/LoadError';
+import Amount from '../components/Amount';
 import DonutChart, { percentages } from '../components/DonutChart';
 import { colors, fontSizes, fontWeights, kinds, radius, spacing, type, card } from '../theme';
 import { getTransactions, updateTransaction } from '../logic/storage';
@@ -18,7 +19,7 @@ import { entryLabel } from '../categories';
 const content = {
   EN: {
     header: 'Work vs Personal',
-    safeFromWork: 'SAFE FROM WORK',
+    keptFromWork: 'KEPT FROM WORK',
     earned: 'Earned',
     workCosts: 'Work costs',
     personal: 'Personal',
@@ -39,7 +40,7 @@ const content = {
   },
   BM: {
     header: 'Kerja vs Peribadi',
-    safeFromWork: 'SELAMAT DARI KERJA',
+    keptFromWork: 'BAKI DARI KERJA',
     earned: 'Pendapatan',
     workCosts: 'Kos kerja',
     personal: 'Peribadi',
@@ -184,8 +185,8 @@ export default function WorkPersonalScreen({ language, onBack }) {
         ) : (
           <>
             <View style={styles.hero}>
-              <Text style={type.caps}>{t.safeFromWork}</Text>
-              <Text style={styles.big}>{money(summary.keptFromWork)}</Text>
+              <Text style={type.caps}>{t.keptFromWork}</Text>
+              <Amount value={summary.keptFromWork} style={styles.big} iconSize={24} />
               <Text style={type.muted}>
                 {t.earned} {money(earned)} − {t.workCosts.toLowerCase()} {money(workTotal)}
               </Text>
@@ -204,7 +205,7 @@ export default function WorkPersonalScreen({ language, onBack }) {
               <View style={styles.safeRow}>
                 <Ionicons name="wallet-outline" size={20} color={colors.primary} />
                 <Text style={styles.safeLabel}>{t.safe}</Text>
-                <Text style={styles.safeValue}>{money(safe)}</Text>
+                <Amount value={safe} style={styles.safeValue} />
               </View>
             </View>
 

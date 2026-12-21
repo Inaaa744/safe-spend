@@ -44,6 +44,9 @@ export default function DonutChart({
 
   const r = (size - thickness) / 2;
   const c = size / 2;
+  // The hole inside the ring, and the widest text that fits inside it
+  const hole = size - 2 * thickness;
+  const textWidth = Math.floor(hole * 0.75);
   const circumference = 2 * Math.PI * r;
   const shown = values.filter((v) => v > 0).length;
   // 2px white gap between touching parts (none when there is only one)
@@ -96,14 +99,31 @@ export default function DonutChart({
             {arcs}
           </G>
         </Svg>
+        {/* Exactly over the hole, clipped to it: with any text size the total
+            shrinks to fit instead of spilling onto the ring or the legend */}
         <View
-          style={[styles.center, { padding: thickness + spacing.sm }]}
+          style={[
+            styles.center,
+            { top: thickness, left: thickness, width: hole, height: hole, borderRadius: hole / 2 },
+          ]}
           pointerEvents="none"
         >
-          <Text style={styles.centerLabel} numberOfLines={1}>
+          <Text
+            style={[styles.centerLabel, { width: textWidth }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
+            maxFontSizeMultiplier={1.5}
+          >
             {centerLabel}
           </Text>
-          <Text style={styles.centerValue} numberOfLines={1} adjustsFontSizeToFit>
+          <Text
+            style={[styles.centerValue, { width: textWidth }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.4}
+            maxFontSizeMultiplier={1.5}
+          >
             {format(total)}
           </Text>
         </View>
@@ -130,11 +150,13 @@ export default function DonutChart({
 const styles = StyleSheet.create({
   chart: { alignSelf: 'center' },
   center: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   centerLabel: {
+    textAlign: 'center',
     fontSize: fontSizes.xs,
     fontWeight: fontWeights.bold,
     color: colors.textMuted,
@@ -142,6 +164,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   centerValue: {
+    textAlign: 'center',
     fontSize: fontSizes.xl,
     fontWeight: fontWeights.bold,
     color: colors.text,

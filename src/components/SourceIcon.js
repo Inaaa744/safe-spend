@@ -2,6 +2,7 @@
 // GrabFood and Foodpanda show their logos. Every other category gets its own
 // icon on a coloured tile, the same size and shape as the logos:
 // blue for work costs, orange for personal spending, green for income.
+import { useState } from 'react';
 import { View, Image, StyleSheet } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { colors, kinds, radius } from '../theme';
@@ -15,6 +16,8 @@ const images = {
 
 const icons = {
   // Income
+  grabfood: 'moped', // only if the logo cannot be loaded
+  foodpanda: 'moped', // the same
   customer_sale: 'storefront',
   tips: 'hand-coin',
   // Income and expenses (shown with the note the user typed)
@@ -44,6 +47,8 @@ const neutral = { icon: 'tag-outline', color: colors.textMuted, background: colo
 // Decorative: the category name is always written next to it, so screen
 // readers read that instead of announcing the name twice.
 export default function SourceIcon({ name, kind, size = 40 }) {
+  // true if the logo failed to load: show a tile instead of an empty space
+  const [logoFailed, setLogoFailed] = useState(false);
   const key = categoryKey(name);
   const box = { width: size, height: size, borderRadius: Math.min(radius.md, size / 4) };
   const hidden = {
@@ -52,8 +57,16 @@ export default function SourceIcon({ name, kind, size = 40 }) {
     importantForAccessibility: 'no-hide-descendants',
   };
 
-  if (images[key]) {
-    return <Image source={images[key]} style={[styles.image, box]} {...hidden} />;
+  if (images[key] && !logoFailed) {
+    return (
+      <Image
+        source={images[key]}
+        resizeMode="cover"
+        onError={() => setLogoFailed(true)}
+        style={[styles.image, box]}
+        {...hidden}
+      />
+    );
   }
 
   const known = icons[key];
@@ -72,5 +85,5 @@ export default function SourceIcon({ name, kind, size = 40 }) {
 
 const styles = StyleSheet.create({
   box: { alignItems: 'center', justifyContent: 'center' },
-  image: { resizeMode: 'cover' },
+  image: { backgroundColor: colors.surfaceMuted },
 });
