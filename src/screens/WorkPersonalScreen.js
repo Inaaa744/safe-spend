@@ -1,22 +1,34 @@
 import { useEffect, useState } from 'react';
-import { View, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
+import { View, ScrollView, Alert, StyleSheet } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '../components/ScaledText';
+import Screen from '../components/Screen';
+import ScreenHeader from '../components/ScreenHeader';
+import Button from '../components/Button';
+import Tag from '../components/Tag';
+import SourceIcon from '../components/SourceIcon';
 import LoadError from '../components/LoadError';
-import { colors, fontSizes } from '../theme';
+import Amount from '../components/Amount';
+import DonutChart, { percentages } from '../components/DonutChart';
+import { colors, fontSizes, fontWeights, kinds, radius, spacing, type, card } from '../theme';
 import { getTransactions, updateTransaction } from '../logic/storage';
 import { getSafeToSpend, formatRM } from '../logic/calculations';
 import { isToday, formatTime } from '../utils/dates';
-import { categoryLabel } from '../categories';
+import { entryLabel } from '../categories';
 
 const content = {
   EN: {
     header: 'Work vs Personal',
-    safeFromWork: 'SAFE FROM WORK',
+    keptFromWork: 'KEPT FROM WORK',
     earned: 'Earned',
     workCosts: 'Work costs',
     personal: 'Personal',
     bills: 'Set aside for bills',
     safe: 'Safe to spend',
+    personalSpending: 'Personal spending',
+    chartTitle: "Today's spending",
+    total: 'Total',
+    chartLabel: (parts, total) => `Donut chart of today's spending, total ${total}. ${parts}.`,
     workList: 'WORK COSTS',
     personalList: 'PERSONAL',
     toPersonal: 'Move to Personal',
@@ -28,12 +40,16 @@ const content = {
   },
   BM: {
     header: 'Kerja vs Peribadi',
-    safeFromWork: 'SELAMAT DARI KERJA',
+    keptFromWork: 'BAKI DARI KERJA',
     earned: 'Pendapatan',
     workCosts: 'Kos kerja',
     personal: 'Peribadi',
     bills: 'Diketepikan untuk bil',
     safe: 'Selamat dibelanjakan',
+    personalSpending: 'Belanja peribadi',
+    chartTitle: 'Perbelanjaan hari ini',
+    total: 'Jumlah',
+    chartLabel: (parts, total) => `Carta donut perbelanjaan hari ini, jumlah ${total}. ${parts}.`,
     workList: 'KOS KERJA',
     personalList: 'PERIBADI',
     toPersonal: 'Pindah ke Peribadi',
@@ -55,6 +71,7 @@ const emptySummary = {
   billsSetAside: 0,
   keptFromWork: 0,
   safeToSpend: 0,
+  hasIncome: false,
 };
 
 export default function WorkPersonalScreen({ language, onBack }) {
@@ -90,7 +107,28 @@ export default function WorkPersonalScreen({ language, onBack }) {
   const earned = summary.earned;
   const bills = summary.billsSetAside;
   const safe = summary.safeToSpend;
-  const share = (value) => ({ flex: Math.max(value, 0.001) });
+  // Before today's first income, a negative amount is not a warning yet:
+  // show it neutral, the same as Home and Overview
+  const noIncome = !summary.hasIncome;
+
+  // Where today's money went: work costs, personal spending and bills
+  const segments = [
+    { key: 'work', label: t.workCosts, value: workTotal, color: kinds.work.chart, icon: kinds.work.icon },
+    {
+      key: 'personal',
+      label: t.personalSpending,
+      value: personalTotal,
+      color: kinds.personal.chart,
+      icon: kinds.personal.icon,
+    },
+    { key: 'bills', label: t.bills, value: bills, color: kinds.bills.chart, icon: kinds.bills.icon },
+  ];
+  const shares = percentages(segments.map((s) => Math.max(0, s.value)));
+  const chartTotal = segments.reduce((sum, s) => sum + Math.max(0, s.value), 0);
+  const chartLabel = t.chartLabel(
+    segments.map((s, i) => `${s.label} ${money(s.value)}, ${shares[i]}%`).join('; '),
+    money(chartTotal)
+  );
 
   // Save the new group, then reload so every number on screen is up to date
   const move = async (item, toPersonal) => {
@@ -110,139 +148,139 @@ export default function WorkPersonalScreen({ language, onBack }) {
 
   const list = (items, toPersonal) =>
     items.length === 0 ? (
-      <Text style={[styles.muted, styles.none]}>{t.none}</Text>
+      <Text style={[type.muted, styles.none]}>{t.none}</Text>
     ) : (
       items.map((item) => (
         <View key={item.id} style={styles.item}>
+          <SourceIcon name={item.category} kind={item.kind} size={36} />
           <View style={styles.itemText}>
-            <Text style={styles.itemTitle}>{categoryLabel(item.category, language)}</Text>
-            <Text style={styles.muted}>
+            <Text style={styles.itemTitle}>{entryLabel(item, language)}</Text>
+            <Text style={type.muted}>
               {formatRM(item.amount)} · {formatTime(item.date)}
             </Text>
           </View>
-          <Pressable
-            style={[styles.move, moving && styles.disabled]}
+          <Button
+            compact
+            variant="outline"
+            icon="swap-horizontal"
+            title={toPersonal ? t.toPersonal : t.toWork}
             onPress={() => move(item, toPersonal)}
             disabled={moving}
-          >
-            <Text style={styles.moveText}>{toPersonal ? t.toPersonal : t.toWork}</Text>
-          </Pressable>
+            style={styles.move}
+          />
         </View>
       ))
     );
 
+  // Heading above each list: the group's tag and its total
+  const listHeader = (kind, label, total) => (
+    <View style={styles.listHeader}>
+      <Tag kind={kind} label={label} />
+      <Text style={styles.bold}>{money(total)}</Text>
+    </View>
+  );
+
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
-      <View style={styles.header}>
-        <Pressable onPress={onBack} style={styles.back}>
-          <Text style={styles.backText}>‹</Text>
-        </Pressable>
-        <Text style={styles.headerText}>{t.header}</Text>
-        <View style={styles.back} />
-      </View>
-
-      {failed ? (
-        <LoadError language={language} onRetry={load} />
-      ) : (
-        <>
-          <View style={styles.hero}>
-            <Text style={styles.smallCaps}>{t.safeFromWork}</Text>
-            <Text style={styles.big}>{money(summary.keptFromWork)}</Text>
-            <Text style={styles.muted}>
-              {t.earned} {money(earned)} − {t.workCosts.toLowerCase()} {money(workTotal)}
-            </Text>
-
-            <View style={styles.bar}>
-              <View style={[styles.seg, styles.segDark, share(workTotal)]} />
-              <View style={[styles.seg, styles.segMid, share(personalTotal)]} />
-              <View style={[styles.seg, styles.segLight, share(bills)]} />
-              <View style={[styles.seg, styles.segSafe, share(safe)]} />
+    <Screen>
+      <ScreenHeader language={language} title={t.header} onBack={onBack} />
+      <ScrollView contentContainerStyle={styles.container}>
+        {failed ? (
+          <LoadError language={language} onRetry={load} />
+        ) : (
+          <>
+            <View style={styles.hero}>
+              <Text style={type.caps}>{t.keptFromWork}</Text>
+              <Amount
+                value={summary.keptFromWork}
+                style={styles.big}
+                iconSize={24}
+                neutral={noIncome}
+              />
+              <Text style={type.muted}>
+                {t.earned} {money(earned)} − {t.workCosts.toLowerCase()} {money(workTotal)}
+              </Text>
             </View>
 
-            {[
-              [t.workCosts, workTotal, styles.segDark],
-              [t.personal, personalTotal, styles.segMid],
-              [t.bills, bills, styles.segLight],
-              [t.safe, safe, styles.segSafe],
-            ].map(([label, value, swatch]) => (
-              <View key={label} style={styles.legend}>
-                <View style={[styles.dot, swatch]} />
-                <Text style={styles.legendText}>{label}</Text>
-                <Text style={styles.legendValue}>{money(value)}</Text>
+            <View style={styles.chartCard}>
+              <Text style={styles.chartTitle} accessibilityRole="header">
+                {t.chartTitle}
+              </Text>
+              <DonutChart
+                segments={segments}
+                format={money}
+                centerLabel={t.total}
+                accessibilityLabel={chartLabel}
+              />
+              <View style={styles.safeRow}>
+                <Ionicons name="wallet-outline" size={20} color={colors.primary} />
+                <Text style={styles.safeLabel}>{t.safe}</Text>
+                <Amount value={safe} style={styles.safeValue} neutral={noIncome} />
               </View>
-            ))}
-          </View>
+            </View>
 
-          <View style={styles.listHeader}>
-            <Text style={styles.smallCaps}>{t.workList}</Text>
-            <Text style={styles.bold}>{money(workTotal)}</Text>
-          </View>
-          {list(work, true)}
+            {listHeader('work', t.workList, workTotal)}
+            {list(work, true)}
 
-          <View style={styles.listHeader}>
-            <Text style={styles.smallCaps}>{t.personalList}</Text>
-            <Text style={styles.bold}>{money(personalTotal)}</Text>
-          </View>
-          {list(personal, false)}
+            {listHeader('personal', t.personalList, personalTotal)}
+            {list(personal, false)}
 
-          <Text style={[styles.muted, styles.note]}>{t.note}</Text>
-        </>
-      )}
-    </ScrollView>
+            <View style={styles.noteRow}>
+              <Ionicons name="information-circle-outline" size={18} color={colors.textMuted} />
+              <Text style={[type.muted, styles.note]}>{t.note}</Text>
+            </View>
+          </>
+        )}
+      </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  container: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 32 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  back: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
-  backText: { fontSize: 32, color: colors.text },
-  headerText: { flexShrink: 1, textAlign: 'center', fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
-  hero: {
-    backgroundColor: colors.card,
-    borderRadius: 14,
+  container: { paddingHorizontal: spacing.screen, paddingTop: spacing.xs, paddingBottom: spacing.xxxl },
+  hero: { ...card },
+  big: { fontSize: fontSizes.xxl + 6, fontWeight: fontWeights.bold, color: colors.text, marginTop: spacing.xxs },
+  chartCard: {
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 16,
-    marginTop: 8,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    marginTop: spacing.md,
   },
-  smallCaps: { flexShrink: 1, fontSize: 11, fontWeight: '700', color: colors.textMuted },
-  big: { fontSize: 36, fontWeight: 'bold', color: colors.text, marginTop: 2 },
-  muted: { fontSize: fontSizes.small, color: colors.textMuted },
-  bar: { flexDirection: 'row', height: 14, borderRadius: 7, overflow: 'hidden', marginTop: 14, marginBottom: 10 },
-  seg: { height: 14 },
-  segDark: { backgroundColor: '#10312B' },
-  segMid: { backgroundColor: '#5FA79F' },
-  segLight: { backgroundColor: '#A7D5CC' },
-  segSafe: { backgroundColor: colors.primary },
-  legend: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
-  dot: { width: 12, height: 12, borderRadius: 6, marginRight: 8 },
-  legendText: { flex: 1, marginRight: 8, fontSize: fontSizes.small, color: colors.text },
-  legendValue: { fontSize: fontSizes.small, fontWeight: '700', color: colors.text },
+  chartTitle: { ...type.sectionTitle, marginBottom: spacing.md },
+  safeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  safeLabel: { flex: 1, fontSize: fontSizes.md, color: colors.text },
+  safeValue: { fontSize: fontSizes.md, fontWeight: fontWeights.bold, color: colors.text },
   listHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: 12,
-    marginTop: 22,
-    paddingBottom: 6,
+    alignItems: 'center',
+    gap: spacing.md,
+    marginTop: spacing.xxl,
+    paddingBottom: spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  bold: { fontSize: fontSizes.body, fontWeight: '700', color: colors.text },
+  bold: { fontSize: fontSizes.md, fontWeight: fontWeights.bold, color: colors.text },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 12,
+    gap: spacing.md,
+    paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
   itemText: { flex: 1 },
-  itemTitle: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
-  move: { maxWidth: '50%', borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 10 },
-  moveText: { fontSize: fontSizes.small, fontWeight: '600', color: colors.primary, textAlign: 'center' },
-  disabled: { opacity: 0.4 },
-  none: { paddingVertical: 12 },
-  note: { marginTop: 20, lineHeight: 20 },
+  itemTitle: { fontSize: fontSizes.md, fontWeight: fontWeights.semibold, color: colors.text },
+  move: { maxWidth: '50%' },
+  none: { paddingVertical: spacing.md },
+  noteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, marginTop: spacing.xl },
+  note: { flex: 1, lineHeight: 20 },
 });

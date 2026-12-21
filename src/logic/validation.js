@@ -16,9 +16,11 @@ export function validateAmount(amount) {
 }
 
 // Check a whole entry before saving
-// entry = { type: 'income' | 'expense', amount, category, kind?: 'work' | 'personal' }
-// errors: { amount?: code from validateAmount, kind?: 'kindMissing', category?: 'categoryMissing' }
+// entry = { type: 'income' | 'expense', amount, category, kind?: 'work' | 'personal', note? }
+// errors: { amount?: code from validateAmount, kind?: 'kindMissing', category?: 'categoryMissing',
+//           note?: 'noteMissing' }
 // missing: what still has to be filled in, in screen order: 'amount' | 'kind' | 'category'
+// (a missing note has its own message, so it is not in this list)
 export function validateEntry(entry) {
   const errors = {};
   const missing = [];
@@ -37,6 +39,11 @@ export function validateEntry(entry) {
   if (!entry.category) {
     errors.category = 'categoryMissing';
     missing.push('category');
+  }
+
+  // "Other" needs the user to type what it was for
+  if (entry.category === 'other' && String(entry.note ?? '').trim() === '') {
+    errors.note = 'noteMissing';
   }
 
   const isValid = Object.keys(errors).length === 0;

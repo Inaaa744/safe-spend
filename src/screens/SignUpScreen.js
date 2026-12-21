@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text, TextInput } from '../components/ScaledText';
-import { colors, fontSizes } from '../theme';
+import Screen from '../components/Screen';
+import ScreenHeader from '../components/ScreenHeader';
+import Button from '../components/Button';
+import Chip from '../components/Chip';
+import FieldError from '../components/FieldError';
+import { colors, fontSizes, spacing, touch, type, input } from '../theme';
 import { saveSettings } from '../logic/storage';
 import { signUpWithPhone, authErrorType } from '../logic/firebase';
 import { validatePhone, validatePin, validateBills } from '../logic/validation';
@@ -17,16 +23,21 @@ const content = {
     pin: 'Create a 6-digit PIN',
     show: 'Show',
     hide: 'Hide',
+    showPin: 'Show PIN',
+    hidePin: 'Hide PIN',
     work: 'What work do you do?',
+    jobNote: 'What is your work?',
+    jobNotePlaceholder: 'Tailor',
     bills: 'Monthly must-pay bills (RM), optional',
     billsPlaceholder: 'e.g. 600',
     billsHelp: 'Safe Spend sets aside a little each day for these. You can add it later.',
-    lock: '🔒 Turn on app lock with my PIN',
+    lock: 'Turn on app lock with my PIN',
     create: 'Create account',
-    have: 'Already have an account? ',
+    have: 'Already have an account?',
     login: 'Log in',
     phoneError: 'Enter a phone number with 9 or 10 digits.',
     pinError: 'Your PIN must be exactly 6 numbers.',
+    jobNoteError: 'Please type your work.',
     billsError: 'Enter an amount like 600 or 600.50 (up to RM 100,000), or leave it empty.',
     fixErrors: 'Please fix the items marked in red.',
     saveFailed: 'Could not create your account. Please try again.',
@@ -43,16 +54,21 @@ const content = {
     pin: 'Buat PIN 6 digit',
     show: 'Papar',
     hide: 'Sembunyi',
+    showPin: 'Papar PIN',
+    hidePin: 'Sembunyi PIN',
     work: 'Apa kerja anda?',
+    jobNote: 'Apakah kerja anda?',
+    jobNotePlaceholder: 'Tukang jahit',
     bills: 'Bil wajib bulanan (RM), pilihan',
     billsPlaceholder: 'cth. 600',
     billsHelp: 'Safe Spend simpan sedikit setiap hari untuk bil ini. Boleh tambah kemudian.',
-    lock: '🔒 Hidupkan kunci aplikasi dengan PIN',
+    lock: 'Hidupkan kunci aplikasi dengan PIN',
     create: 'Buat akaun',
-    have: 'Sudah ada akaun? ',
+    have: 'Sudah ada akaun?',
     login: 'Log masuk',
     phoneError: 'Masukkan nombor telefon 9 atau 10 digit.',
     pinError: 'PIN mesti tepat 6 nombor.',
+    jobNoteError: 'Sila taip kerja anda.',
     billsError: 'Masukkan jumlah seperti 600 atau 600.50 (sehingga RM 100,000), atau biarkan kosong.',
     fixErrors: 'Sila betulkan ruangan bertanda merah.',
     saveFailed: 'Tidak dapat buat akaun. Sila cuba lagi.',
@@ -68,6 +84,7 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
   const [pin, setPin] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [job, setJob] = useState(''); // a key from jobs.js, '' = not picked
+  const [jobNote, setJobNote] = useState(''); // what the user typed for "Other"
   const [bills, setBills] = useState('');
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -77,11 +94,13 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
   const createAccount = async () => {
     if (saving) return;
 
-    // Check phone, PIN and bills first (bills may be left empty)
+    // Check phone, PIN, the "Other" work and bills first (bills may be left empty)
     const found = {};
     const billsText = bills.trim();
+    const jobNoteText = jobNote.trim();
     if (!validatePhone(phone)) found.phone = t.phoneError;
     if (!validatePin(pin)) found.pin = t.pinError;
+    if (job === 'other' && jobNoteText === '') found.jobNote = t.jobNoteError;
     if (billsText !== '' && !validateBills(billsText)) found.bills = t.billsError;
     if (Object.keys(found).length > 0) {
       setErrors(found);
@@ -97,6 +116,8 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
         name: name.trim(),
         phone,
         job, // saved as a key, shown in the language on screen
+        // "Other": what the user typed, shown instead of "Other"
+        ...(job === 'other' ? { jobNote: jobNoteText } : {}),
         monthlyBills: billsText === '' ? 0 : Number(billsText),
         language: language.toLowerCase(),
       });
@@ -111,155 +132,183 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
   };
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.container}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-    >
-      <View style={styles.header}>
-        <Pressable onPress={onBack} style={styles.back}>
-          <Text style={styles.backText}>‹</Text>
-        </Pressable>
-        <Text style={styles.headerText}>{t.header}</Text>
-        <View style={styles.back} />
-      </View>
-
-      <Text style={styles.title}>{t.title}</Text>
-
-      <Text style={styles.label}>{t.name}</Text>
-      <TextInput
-        style={[styles.inputBox, styles.input]}
-        value={name}
-        onChangeText={setName}
-        placeholder={t.namePlaceholder}
-        placeholderTextColor={colors.textMuted}
-      />
-
-      <Text style={styles.label}>{t.phone}</Text>
-      <View style={[styles.inputBox, styles.row, errors.phone && styles.inputError]}>
-        <Text style={styles.prefix}>+60</Text>
-        <TextInput
-          style={styles.input}
-          value={phone}
-          onChangeText={(value) => {
-            setPhone(digitsOnly(value));
-            setErrors({ ...errors, phone: undefined });
-          }}
-          placeholder="12 345 6789"
-          placeholderTextColor={colors.textMuted}
-          keyboardType="number-pad"
-          maxLength={10}
-        />
-      </View>
-      {errors.phone && <Text style={styles.error}>{errors.phone}</Text>}
-
-      <Text style={styles.label}>{t.pin}</Text>
-      <View style={[styles.inputBox, styles.row, errors.pin && styles.inputError]}>
-        <TextInput
-          style={styles.input}
-          value={pin}
-          onChangeText={(value) => {
-            setPin(digitsOnly(value));
-            setErrors({ ...errors, pin: undefined });
-          }}
-          placeholder="••••••"
-          placeholderTextColor={colors.textMuted}
-          keyboardType="number-pad"
-          secureTextEntry={!showPin}
-          maxLength={6}
-        />
-        <Pressable onPress={() => setShowPin(!showPin)} style={styles.showButton}>
-          <Text style={styles.link}>{showPin ? t.hide : t.show}</Text>
-        </Pressable>
-      </View>
-      {errors.pin && <Text style={styles.error}>{errors.pin}</Text>}
-
-      <Text style={styles.label}>{t.work}</Text>
-      <View style={styles.chips}>
-        {JOB_KEYS.map((key) => (
-          <Pressable
-            key={key}
-            onPress={() => setJob(key)}
-            style={[styles.chip, job === key && styles.primaryFill]}
-          >
-            <Text style={[styles.chipText, job === key && styles.onPrimary]}>
-              {jobName(key, language)}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-
-      <Text style={styles.label}>{t.bills}</Text>
-      <TextInput
-        style={[styles.inputBox, styles.input, errors.bills && styles.inputError]}
-        value={bills}
-        onChangeText={(value) => {
-          // Numbers and a decimal point, the same as Profile
-          setBills(value.replace(/[^0-9.]/g, ''));
-          setErrors({ ...errors, bills: undefined });
-        }}
-        placeholder={t.billsPlaceholder}
-        placeholderTextColor={colors.textMuted}
-        keyboardType="decimal-pad"
-      />
-      {errors.bills && <Text style={styles.error}>{errors.bills}</Text>}
-      <Text style={styles.help}>{t.billsHelp}</Text>
-
-      {/* Hidden for now – Future Work: app lock with PIN (needs an appLock state and Switch)
-      <View style={styles.lockRow}>
-        <Text style={styles.lockText}>{t.lock}</Text>
-        <Switch value={appLock} onValueChange={setAppLock} trackColor={{ true: colors.primary }} />
-      </View>
-      */}
-
-      {(errors.phone || errors.pin || errors.bills) && (
-        <Text style={[styles.error, styles.formError]}>{t.fixErrors}</Text>
-      )}
-      {errors.form && <Text style={[styles.error, styles.formError]}>{errors.form}</Text>}
-      <Pressable
-        style={[styles.button, saving && styles.disabled]}
-        onPress={createAccount}
-        disabled={saving}
+    <Screen>
+      <ScreenHeader language={language} title={t.header} onBack={onBack} logo />
+      <ScrollView
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
-        <Text style={styles.buttonText}>{t.create}</Text>
-      </Pressable>
-      <Text style={styles.bottom}>
-        {t.have}
-        <Text style={styles.link} onPress={onLogin}>{t.login}</Text>
-      </Text>
-    </ScrollView>
+        <Text style={styles.title} accessibilityRole="header">
+          {t.title}
+        </Text>
+
+        <Text style={styles.label}>{t.name}</Text>
+        <View style={input.box}>
+          <TextInput
+            style={input.text}
+            value={name}
+            onChangeText={setName}
+            placeholder={t.namePlaceholder}
+            placeholderTextColor={colors.textMuted}
+            accessibilityLabel={t.name}
+          />
+        </View>
+
+        <Text style={styles.label}>{t.phone}</Text>
+        <View style={[input.box, errors.phone && input.error]}>
+          <Text style={styles.prefix}>+60</Text>
+          <TextInput
+            style={input.text}
+            value={phone}
+            onChangeText={(value) => {
+              setPhone(digitsOnly(value));
+              setErrors({ ...errors, phone: undefined });
+            }}
+            placeholder="12 345 6789"
+            placeholderTextColor={colors.textMuted}
+            keyboardType="number-pad"
+            maxLength={10}
+            accessibilityLabel={t.phone}
+          />
+        </View>
+        <FieldError message={errors.phone} />
+
+        <Text style={styles.label}>{t.pin}</Text>
+        <View style={[input.box, errors.pin && input.error]}>
+          <TextInput
+            style={input.text}
+            value={pin}
+            onChangeText={(value) => {
+              setPin(digitsOnly(value));
+              setErrors({ ...errors, pin: undefined });
+            }}
+            placeholder="••••••"
+            placeholderTextColor={colors.textMuted}
+            keyboardType="number-pad"
+            secureTextEntry={!showPin}
+            maxLength={6}
+            accessibilityLabel={t.pin}
+          />
+          <Pressable
+            onPress={() => setShowPin(!showPin)}
+            style={styles.showButton}
+            accessibilityRole="button"
+            accessibilityLabel={showPin ? t.hidePin : t.showPin}
+          >
+            <Ionicons
+              name={showPin ? 'eye-off-outline' : 'eye-outline'}
+              size={20}
+              color={colors.primary}
+            />
+            <Text style={type.link}>{showPin ? t.hide : t.show}</Text>
+          </Pressable>
+        </View>
+        <FieldError message={errors.pin} />
+
+        <Text style={styles.label}>{t.work}</Text>
+        <View style={styles.chips} accessibilityRole="radiogroup">
+          {JOB_KEYS.map((key) => (
+            <Chip
+              key={key}
+              label={jobName(key, language)}
+              selected={job === key}
+              onPress={() => {
+                setJob(key);
+                setErrors({ ...errors, jobNote: undefined });
+              }}
+            />
+          ))}
+        </View>
+        {job === 'other' && (
+          <>
+            <Text style={styles.label}>{t.jobNote}</Text>
+            <View style={[input.box, errors.jobNote && input.error]}>
+              <TextInput
+                style={input.text}
+                value={jobNote}
+                onChangeText={(value) => {
+                  setJobNote(value);
+                  setErrors({ ...errors, jobNote: undefined });
+                }}
+                placeholder={t.jobNotePlaceholder}
+                placeholderTextColor={colors.textMuted}
+                maxLength={30}
+                accessibilityLabel={t.jobNote}
+              />
+            </View>
+            <FieldError message={errors.jobNote} />
+          </>
+        )}
+
+        <Text style={styles.label}>{t.bills}</Text>
+        <View style={[input.box, errors.bills && input.error]}>
+          <TextInput
+            style={input.text}
+            value={bills}
+            onChangeText={(value) => {
+              // Numbers and a decimal point, the same as Profile
+              setBills(value.replace(/[^0-9.]/g, ''));
+              setErrors({ ...errors, bills: undefined });
+            }}
+            placeholder={t.billsPlaceholder}
+            placeholderTextColor={colors.textMuted}
+            keyboardType="decimal-pad"
+            accessibilityLabel={t.bills}
+            accessibilityHint={t.billsHelp}
+          />
+        </View>
+        <FieldError message={errors.bills} />
+        <Text style={styles.help}>{t.billsHelp}</Text>
+
+        {/* Hidden for now – Future Work: app lock with PIN (needs an appLock state and Switch)
+        <View style={styles.lockRow}>
+          <Ionicons name="lock-closed" size={18} color={colors.primary} />
+          <Text style={styles.lockText}>{t.lock}</Text>
+          <Switch value={appLock} onValueChange={setAppLock} trackColor={{ true: colors.primary }} />
+        </View>
+        */}
+
+        {(errors.phone || errors.pin || errors.jobNote || errors.bills) && (
+          <FieldError message={t.fixErrors} center style={styles.formError} />
+        )}
+        <FieldError message={errors.form} center style={styles.formError} />
+        <Button title={t.create} onPress={createAccount} disabled={saving} style={styles.button} />
+        <View style={styles.bottom}>
+          <Text style={type.body}>{t.have}</Text>
+          <Pressable onPress={onLogin} style={styles.bottomLink} accessibilityRole="link">
+            <Text style={styles.link}>{t.login}</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  container: { paddingHorizontal: 24, paddingTop: 60, paddingBottom: 32 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  back: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
-  backText: { fontSize: 32, color: colors.text },
-  headerText: { flexShrink: 1, textAlign: 'center', fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
-  title: { fontSize: 22, fontWeight: 'bold', color: colors.text },
-  label: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text, marginTop: 18, marginBottom: 8 },
-  inputBox: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 14 },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  input: { flex: 1, paddingVertical: 14, fontSize: fontSizes.body, color: colors.text },
-  prefix: { fontSize: fontSizes.body, color: colors.text, marginRight: 12 },
-  showButton: { paddingVertical: 12, paddingLeft: 12 },
-  link: { color: colors.primary, fontWeight: '700', textDecorationLine: 'underline' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 20, paddingVertical: 10, paddingHorizontal: 14 },
-  chipText: { fontSize: fontSizes.small, color: colors.text },
-  primaryFill: { backgroundColor: colors.primary, borderColor: colors.primary },
-  onPrimary: { color: colors.onPrimary },
-  help: { fontSize: fontSizes.small, color: colors.textMuted, marginTop: 6 },
-  lockRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 10, padding: 14, marginTop: 18 },
-  lockText: { flex: 1, fontSize: fontSizes.body, color: colors.text },
-  button: { backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 15, alignItems: 'center', marginTop: 20 },
-  buttonText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.onPrimary, textAlign: 'center' },
-  bottom: { textAlign: 'center', color: colors.text, marginTop: 16 },
-  inputError: { borderColor: colors.danger },
-  error: { fontSize: fontSizes.small, color: colors.danger, marginTop: 6 },
-  formError: { textAlign: 'center', marginTop: 16 },
-  disabled: { opacity: 0.4 },
+  container: { paddingHorizontal: spacing.xxl, paddingTop: spacing.sm, paddingBottom: spacing.xxl },
+  title: { ...type.screenTitle },
+  label: { ...type.body, fontWeight: '600', marginTop: spacing.xl, marginBottom: spacing.sm },
+  prefix: { ...type.body, marginRight: spacing.md },
+  showButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: touch.min,
+    paddingLeft: spacing.md,
+  },
+  link: { ...type.link, fontSize: fontSizes.md, textDecorationLine: 'underline' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  help: { ...type.muted, marginTop: spacing.xs + 2 },
+  formError: { marginTop: spacing.lg },
+  button: { marginTop: spacing.xl },
+  bottom: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    columnGap: spacing.xs + 2,
+    marginTop: spacing.md,
+  },
+  bottomLink: { minHeight: touch.min, justifyContent: 'center' },
 });

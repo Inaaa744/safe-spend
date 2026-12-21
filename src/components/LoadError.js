@@ -1,9 +1,11 @@
 // LoadError.js — shown instead of a screen's numbers when they could not be
 // loaded (e.g. no internet), so the user does not mistake it for empty data
 import { useState } from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from './ScaledText';
-import { colors, fontSizes } from '../theme';
+import Button from './Button';
+import { colors, fontSizes, radius, spacing } from '../theme';
 
 const content = {
   EN: {
@@ -33,15 +35,22 @@ export default function LoadError({ language, onRetry }) {
 
   return (
     <View style={styles.card} accessibilityLiveRegion="polite">
+      <Ionicons
+        name="cloud-offline-outline"
+        size={32}
+        color={colors.textMuted}
+        style={styles.icon}
+        accessible={false}
+      />
       <Text style={styles.message}>{t.message}</Text>
-      <Pressable
-        style={[styles.button, busy && styles.disabled]}
+      <Button
+        title={t.retry}
+        icon="refresh"
+        variant="outline"
         onPress={retry}
         disabled={busy}
-        accessibilityRole="button"
-      >
-        <Text style={styles.buttonText}>{t.retry}</Text>
-      </Pressable>
+        style={styles.button}
+      />
     </View>
   );
 }
@@ -50,19 +59,12 @@ const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 14,
-    padding: 16,
-    marginTop: 16,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    marginTop: spacing.lg,
   },
-  message: { fontSize: fontSizes.body, color: colors.text, textAlign: 'center' },
-  button: {
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: 'center',
-    marginTop: 14,
-  },
-  buttonText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.primary, textAlign: 'center' },
-  disabled: { opacity: 0.4 },
+  icon: { alignSelf: 'center', marginBottom: spacing.sm },
+  message: { fontSize: fontSizes.md, color: colors.text, textAlign: 'center' },
+  button: { marginTop: spacing.lg },
 });

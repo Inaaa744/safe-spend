@@ -1,9 +1,23 @@
 import { useEffect, useState } from 'react';
-import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '../components/ScaledText';
-import { colors, fontSizes } from '../theme';
+import Screen from '../components/Screen';
+import Button from '../components/Button';
 import BottomTabs from '../components/BottomTabs';
 import LoadError from '../components/LoadError';
+import Amount from '../components/Amount';
+import {
+  colors,
+  fontSizes,
+  fontWeights,
+  kinds,
+  radius,
+  spacing,
+  type,
+  card,
+  chartNeutral,
+} from '../theme';
 import { getTransactions } from '../logic/storage';
 import { getSafeToSpend, formatRM } from '../logic/calculations';
 
@@ -66,7 +80,7 @@ export default function OverviewScreen({ language, onTab, onSplit }) {
   const t = content[language];
   const [totals, setTotals] = useState(getTotals([]));
   const [safe, setSafe] = useState(0);
-  const [earnedToday, setEarnedToday] = useState(0);
+  const [hasIncome, setHasIncome] = useState(false); // any income recorded today
   const [failed, setFailed] = useState(false); // true when the data could not be loaded
 
   const load = () =>
@@ -74,7 +88,7 @@ export default function OverviewScreen({ language, onTab, onSplit }) {
       .then(([list, summary]) => {
         setTotals(getTotals(list));
         setSafe(summary.safeToSpend);
-        setEarnedToday(summary.earned);
+        setHasIncome(summary.hasIncome);
         setFailed(false);
       })
       .catch((error) => {
@@ -94,113 +108,141 @@ export default function OverviewScreen({ language, onTab, onSplit }) {
   const incomeWidth = width(totals.income);
   const expenseWidth = width(totals.expenses);
 
+  // Labelled bars: name and amount above each, so it never relies on colour
+  const bars = [
+    [t.incomeLabel, totals.income, incomeWidth, kinds.income.chart],
+    [t.expenseLabel, totals.expenses, expenseWidth, chartNeutral],
+  ];
+
+  const breakdown = [
+    [t.work, totals.work, kinds.work],
+    [t.personal, totals.personal, kinds.personal],
+  ];
+
   return (
-    <View style={styles.screen}>
+    <Screen edges={['top']}>
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.title}>{t.title}</Text>
-        <Text style={styles.muted}>{t.sub}</Text>
+        <Text style={type.screenTitle} accessibilityRole="header">
+          {t.title}
+        </Text>
+        <Text style={styles.sub}>{t.sub}</Text>
 
         {failed ? (
           <LoadError language={language} onRetry={load} />
         ) : (
           <>
             <View style={styles.hero}>
-              <Text style={styles.smallCaps}>{t.income}</Text>
+              <Text style={type.caps}>{t.income}</Text>
               <Text style={styles.period}>{t.allTime}</Text>
               <Text style={styles.big}>{money(totals.income)}</Text>
             </View>
 
             <View style={styles.two}>
               <View style={styles.box}>
-                <Text style={styles.smallCaps}>{t.expenses}</Text>
+                <Text style={type.caps}>{t.expenses}</Text>
                 <Text style={styles.period}>{t.allTime}</Text>
                 <Text style={styles.value}>{money(totals.expenses)}</Text>
               </View>
               <View style={styles.box}>
-                <Text style={styles.smallCaps}>{t.safe}</Text>
+                <Text style={type.caps}>{t.safe}</Text>
                 <Text style={styles.period}>{t.today}</Text>
-                {/* Not red before today's first income, the same as Home */}
-                <Text style={[styles.value, safe < 0 && earnedToday > 0 && styles.danger]}>
-                  {money(safe)}
-                </Text>
+                {/* Red with a warning icon below zero, the same as Home; neutral
+                    before today's first income, matching Home's grey hint */}
+                <Amount value={safe} style={styles.value} neutral={!hasIncome} />
               </View>
             </View>
 
-            <Text style={styles.section}>
+            <Text style={styles.section} accessibilityRole="header">
               {t.vs} <Text style={styles.sectionPeriod}>· {t.allTime}</Text>
             </Text>
             <View style={styles.panel}>
-              <Text style={styles.barLabel}>{t.incomeLabel}</Text>
-              <View style={styles.track}>
-                <View style={[styles.fill, { width: incomeWidth }]} />
-              </View>
-              <Text style={styles.barLabel}>{t.expenseLabel}</Text>
-              <View style={styles.track}>
-                <View style={[styles.fill, styles.fillSoft, { width: expenseWidth }]} />
-              </View>
+              {bars.map(([label, value, barWidth, color]) => (
+                <View key={label} style={styles.barRow}>
+                  <View style={styles.barLabels}>
+                    <Text style={styles.barLabel}>{label}</Text>
+                    <Text style={styles.barValue}>{money(value)}</Text>
+                  </View>
+                  <View style={styles.track}>
+                    <View style={[styles.fill, { width: barWidth, backgroundColor: color }]} />
+                  </View>
+                </View>
+              ))}
             </View>
 
-            <Text style={styles.section}>
+            <Text style={styles.section} accessibilityRole="header">
               {t.breakdown} <Text style={styles.sectionPeriod}>· {t.allTime}</Text>
             </Text>
-            <View style={styles.rowBetween}>
-              <Text style={styles.body}>{t.work}</Text>
-              <Text style={styles.bold}>{money(totals.work)}</Text>
-            </View>
-            <View style={styles.rowBetween}>
-              <Text style={styles.body}>{t.personal}</Text>
-              <Text style={styles.bold}>{money(totals.personal)}</Text>
-            </View>
+            {breakdown.map(([label, value, kind]) => (
+              <View key={label} style={styles.rowBetween}>
+                <View style={[styles.kindIcon, { backgroundColor: kind.background }]}>
+                  <Ionicons name={kind.icon} size={16} color={kind.text} />
+                </View>
+                <Text style={styles.body}>{label}</Text>
+                <Text style={styles.bold}>{money(value)}</Text>
+              </View>
+            ))}
 
-            <Pressable style={styles.button} onPress={onSplit}>
-              <Text style={styles.buttonText}>{t.split}</Text>
-            </Pressable>
+            <Button
+              title={t.split}
+              icon="pie-chart-outline"
+              variant="outline"
+              onPress={onSplit}
+              style={styles.button}
+            />
           </>
         )}
       </ScrollView>
 
       <BottomTabs language={language} active="overview" onChange={onTab} />
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  container: { paddingHorizontal: 20, paddingTop: 60, paddingBottom: 20 },
-  title: { fontSize: 24, fontWeight: 'bold', color: colors.text },
-  muted: { fontSize: fontSizes.small, color: colors.textMuted, marginTop: 2 },
-  hero: { backgroundColor: colors.card, borderRadius: 14, padding: 16, marginTop: 16 },
-  smallCaps: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
-  period: { fontSize: 12, color: colors.textMuted, marginTop: 1 },
-  sectionPeriod: { fontSize: fontSizes.small, fontWeight: '400', color: colors.textMuted },
-  big: { fontSize: 32, fontWeight: 'bold', color: colors.text, marginTop: 4 },
-  two: { flexDirection: 'row', gap: 10, marginTop: 10 },
-  box: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12 },
-  value: { fontSize: 20, fontWeight: 'bold', color: colors.text, marginTop: 4 },
-  danger: { color: colors.danger },
-  section: { fontSize: fontSizes.body, fontWeight: 'bold', color: colors.text, marginTop: 22, marginBottom: 8 },
-  panel: { backgroundColor: colors.card, borderRadius: 14, padding: 14 },
-  barLabel: { fontSize: fontSizes.small, color: colors.textMuted, marginBottom: 4 },
-  track: { height: 12, borderRadius: 6, backgroundColor: colors.background, marginBottom: 12, overflow: 'hidden' },
-  fill: { height: 12, backgroundColor: colors.primary },
-  fillSoft: { backgroundColor: '#5FA79F' },
+  container: { paddingHorizontal: spacing.screen, paddingTop: spacing.lg, paddingBottom: spacing.xxl },
+  sub: { ...type.muted, marginTop: spacing.xxs },
+  hero: { ...card, marginTop: spacing.lg },
+  period: { fontSize: fontSizes.xs, color: colors.textMuted, marginTop: spacing.xxs },
+  sectionPeriod: { fontSize: fontSizes.sm, fontWeight: fontWeights.regular, color: colors.textMuted },
+  big: { fontSize: fontSizes.xxl + 4, fontWeight: fontWeights.bold, color: colors.text, marginTop: spacing.xs },
+  two: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
+  box: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+  },
+  value: { fontSize: fontSizes.xl - 2, fontWeight: fontWeights.bold, color: colors.text, marginTop: spacing.xs },
+  section: { ...type.sectionTitle, marginTop: spacing.xxl, marginBottom: spacing.sm },
+  panel: { ...card, gap: spacing.md },
+  barRow: { gap: spacing.xs + 2 },
+  barLabels: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
+  barLabel: { ...type.muted, flexShrink: 1 },
+  barValue: { fontSize: fontSizes.sm, fontWeight: fontWeights.bold, color: colors.text },
+  track: {
+    height: 12,
+    borderRadius: radius.pill,
+    backgroundColor: colors.background,
+    overflow: 'hidden',
+  },
+  fill: { height: '100%', borderRadius: radius.pill },
   rowBetween: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingVertical: 12,
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  body: { flexShrink: 1, fontSize: fontSizes.body, color: colors.text },
-  bold: { fontSize: fontSizes.body, fontWeight: '700', color: colors.text },
-  button: {
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: 10,
-    paddingVertical: 14,
+  kindIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.sm,
     alignItems: 'center',
-    marginTop: 20,
+    justifyContent: 'center',
   },
-  buttonText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text, textAlign: 'center' },
+  body: { flex: 1, fontSize: fontSizes.md, color: colors.text },
+  bold: { fontSize: fontSizes.md, fontWeight: fontWeights.bold, color: colors.text },
+  button: { marginTop: spacing.xl },
 });

@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, Switch, Linking, StyleSheet } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '../components/ScaledText';
-import { colors, fontSizes } from '../theme';
+import Screen from '../components/Screen';
+import ScreenHeader from '../components/ScreenHeader';
+import Segmented from '../components/Segmented';
+import { colors, fontSizes, fontWeights, radius, spacing, touch, type, card } from '../theme';
 import { getSettings, saveSettings } from '../logic/storage';
 import { formatRM, LOW_LIMIT } from '../logic/calculations';
 import { askPermission, scheduleDailyReminder, cancelDailyReminder } from '../logic/notifications';
@@ -12,7 +16,7 @@ const content = {
     display: 'DISPLAY',
     textSize: 'Text size',
     sizes: ['Standard', 'Large', 'Extra large'],
-    preview: 'safe to spend today',
+    preview: 'This is how text will look.',
     language: 'Language',
     reminders: 'REMINDERS',
     daily: 'Daily reminder to log',
@@ -38,7 +42,7 @@ const content = {
     display: 'PAPARAN',
     textSize: 'Saiz teks',
     sizes: ['Biasa', 'Besar', 'Sangat besar'],
-    preview: 'selamat dibelanjakan hari ini',
+    preview: 'Beginilah rupa teks anda.',
     language: 'Bahasa',
     reminders: 'PERINGATAN',
     daily: 'Peringatan harian untuk rekod',
@@ -146,167 +150,181 @@ export default function SettingsScreen({ language, setLanguage, textSize, setTex
 
   const hourIndex = Math.max(0, reminderHours.indexOf(hour));
 
+  // Buttons where one is chosen; items are labels, selected is an index
   const segments = (items, selected, onSelect) => (
-    <View style={styles.segments}>
-      {items.map((label, index) => (
-        <Pressable
-          key={label}
-          style={[styles.segment, selected === index && styles.primaryFill]}
-          onPress={() => onSelect(index)}
-          accessibilityRole="radio"
-          accessibilityState={{ selected: selected === index }}
-        >
-          <Text style={[styles.segmentText, selected === index && styles.onPrimary]}>
-            {selected === index ? '✓ ' : ''}
-            {label}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
+    <Segmented
+      style={styles.segments}
+      options={items.map((label, index) => ({ key: index, label }))}
+      value={selected}
+      onChange={onSelect}
+    />
   );
 
-  const toggle = (title, sub, value, setValue) => (
-    <View style={styles.toggleRow}>
+  const toggle = (icon, title, sub, value, setValue, last = false) => (
+    <View style={[styles.toggleRow, last && styles.lastRow]}>
+      <View style={styles.rowIcon}>
+        <Ionicons name={icon} size={20} color={colors.primary} />
+      </View>
       <View style={styles.toggleText}>
-        <Text style={styles.body}>{title}</Text>
-        <Text style={styles.muted}>{sub}</Text>
+        <Text style={type.body}>{title}</Text>
+        <Text style={styles.sub}>{sub}</Text>
       </View>
       <Switch
         value={value}
         onValueChange={setValue}
-        trackColor={{ true: colors.primary }}
+        trackColor={{ true: colors.primary, false: colors.borderStrong }}
+        thumbColor={colors.background}
+        ios_backgroundColor={colors.borderStrong}
         accessibilityLabel={title}
+        accessibilityHint={sub}
       />
     </View>
   );
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
-      <View style={styles.header}>
-        <Pressable onPress={onBack} style={styles.back}>
-          <Text style={styles.backText}>‹</Text>
-        </Pressable>
-        <Text style={styles.headerText}>{t.header}</Text>
-        <View style={styles.back} />
-      </View>
+    <Screen>
+      <ScreenHeader language={language} title={t.header} onBack={onBack} />
+      <ScrollView contentContainerStyle={styles.container}>
+        <Text style={styles.section} accessibilityRole="header">
+          {t.display}
+        </Text>
+        <View style={styles.group}>
+          <Text style={type.body}>{t.textSize}</Text>
+          {segments(t.sizes, size, changeSize)}
+          <View style={styles.preview} accessibilityLiveRegion="polite">
+            <Ionicons name="text" size={20} color={colors.primary} />
+            <Text style={styles.previewText}>{t.preview}</Text>
+          </View>
 
-      <Text style={styles.section}>{t.display}</Text>
-      <Text style={styles.body}>{t.textSize}</Text>
-      {segments(t.sizes, size, changeSize)}
-      <View style={styles.preview}>
-        <Text style={styles.previewBig}>RM 57.00</Text>
-        <Text style={styles.muted}>{t.preview}</Text>
-      </View>
+          <Text style={[type.body, styles.languageLabel]}>{t.language}</Text>
+          <Segmented
+            style={styles.segments}
+            options={[
+              { key: 'EN', label: 'English' },
+              { key: 'BM', label: 'Bahasa Melayu' },
+            ]}
+            value={language}
+            onChange={setLanguage}
+          />
+        </View>
 
-      <View style={styles.langRow}>
-        <Text style={styles.body}>{t.language}</Text>
-        <View style={styles.langSwitch}>
-          {[
-            ['EN', 'English'],
-            ['BM', 'Bahasa Melayu'],
-          ].map(([code, label]) => (
+        <Text style={styles.section} accessibilityRole="header">
+          {t.reminders}
+        </Text>
+        <View style={styles.group}>
+          {toggle('alarm-outline', t.daily, t.dailySub(t.times[hourIndex]), daily, changeDaily)}
+          {daily && (
+            <View style={styles.timeRow}>
+              <Text style={type.body}>{t.remindAt}</Text>
+              {segments(t.times, hourIndex, changeHour)}
+            </View>
+          )}
+          {toggle('trending-down-outline', t.low, t.lowSub, low, changeLow, true)}
+        </View>
+        {blocked && (
+          <View style={styles.blocked} accessibilityLiveRegion="polite">
+            <View style={styles.blockedTop}>
+              <Ionicons name="notifications-off-outline" size={20} color={colors.dangerText} />
+              <Text style={styles.blockedText}>{t.blocked}</Text>
+            </View>
             <Pressable
-              key={code}
-              style={[styles.langItem, language === code && styles.primaryFill]}
-              onPress={() => setLanguage(code)}
+              onPress={() => Linking.openSettings()}
+              style={styles.blockedLink}
+              accessibilityRole="button"
             >
-              <Text style={[styles.segmentText, language === code && styles.onPrimary]}>
-                {label}
-              </Text>
+              <Ionicons name="open-outline" size={16} color={colors.dangerText} />
+              <Text style={styles.blockedLinkText}>{t.openSettings}</Text>
             </Pressable>
-          ))}
-        </View>
-      </View>
+          </View>
+        )}
 
-      <Text style={styles.section}>{t.reminders}</Text>
-      {toggle(t.daily, t.dailySub(t.times[hourIndex]), daily, changeDaily)}
-      {daily && (
-        <View style={styles.timeRow}>
-          <Text style={styles.body}>{t.remindAt}</Text>
-          {segments(t.times, hourIndex, changeHour)}
-        </View>
-      )}
-      {toggle(t.low, t.lowSub, low, changeLow)}
-      {blocked && (
-        <View style={styles.blocked}>
-          <Text style={styles.blockedText}>{t.blocked}</Text>
-          <Pressable onPress={() => Linking.openSettings()} hitSlop={10} accessibilityRole="button">
-            <Text style={styles.blockedLink}>{t.openSettings}</Text>
-          </Pressable>
-        </View>
-      )}
+        <Text style={styles.section} accessibilityRole="header">
+          {t.privacy}
+        </Text>
+        <View style={styles.group}>
+          {/* Hidden for now – Future Work: app lock with PIN (needs a lock state)
+          {toggle('lock-closed-outline', t.lock, t.lockSub, lock, setLock)}
+          */}
+          {toggle('eye-off-outline', t.hide, t.hideSub, hide, changeHide, true)}
 
-      <Text style={styles.section}>{t.privacy}</Text>
-      {/* Hidden for now – Future Work: app lock with PIN (needs a lock state)
-      {toggle(t.lock, t.lockSub, lock, setLock)}
-      */}
-      {toggle(t.hide, t.hideSub, hide, changeHide)}
-
-      {/* Hidden for now – Future Work: export records
-      <View style={[styles.toggleRow, styles.disabled]}>
-        <View style={styles.toggleText}>
-          <Text style={styles.body}>{t.exportTitle}</Text>
-          <Text style={styles.muted}>{t.exportSub}</Text>
+          {/* Hidden for now – Future Work: export records
+          <View style={[styles.toggleRow, styles.disabled]}>
+            <View style={styles.toggleText}>
+              <Text style={type.body}>{t.exportTitle}</Text>
+              <Text style={styles.sub}>{t.exportSub}</Text>
+            </View>
+            <Text style={styles.soon}>{t.soon}</Text>
+          </View>
+          */}
         </View>
-        <Text style={styles.soon}>{t.soon}</Text>
-      </View>
-      */}
-    </ScrollView>
+      </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  container: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 40 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  back: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
-  backText: { fontSize: 32, color: colors.text },
-  headerText: { flexShrink: 1, textAlign: 'center', fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
-  section: { fontSize: 11, fontWeight: '700', color: colors.textMuted, marginTop: 24, marginBottom: 10 },
-  body: { fontSize: fontSizes.body, color: colors.text },
-  muted: { fontSize: fontSizes.small, color: colors.textMuted, marginTop: 2 },
-  segments: {
-    flexDirection: 'row',
+  container: { paddingHorizontal: spacing.screen, paddingBottom: spacing.xxxl },
+  section: { ...type.caps, marginTop: spacing.xxl, marginBottom: spacing.sm },
+  group: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 10,
-    overflow: 'hidden',
-    marginTop: 8,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
-  segment: { flex: 1, paddingVertical: 11, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
-  segmentText: { fontSize: fontSizes.small, fontWeight: '600', color: colors.text, textAlign: 'center' },
-  primaryFill: { backgroundColor: colors.primary },
-  onPrimary: { color: colors.onPrimary },
-  preview: { backgroundColor: colors.card, borderRadius: 12, padding: 14, marginTop: 12 },
-  previewBig: { fontSize: 28, fontWeight: 'bold', color: colors.text },
-  langRow: { marginTop: 18 },
-  langSwitch: {
+  sub: { ...type.muted, marginTop: spacing.xxs },
+  segments: { marginTop: spacing.sm },
+  preview: {
+    ...card,
     flexDirection: 'row',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    overflow: 'hidden',
-    marginTop: 8,
+    alignItems: 'center',
+    gap: spacing.md,
+    marginTop: spacing.md,
   },
-  langItem: { flex: 1, paddingVertical: 11, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  previewText: { ...type.body, flex: 1 },
+  languageLabel: { marginTop: spacing.xl },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
+    minHeight: 64,
+    paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
-    gap: 12,
+    gap: spacing.md,
+  },
+  lastRow: { borderBottomWidth: 0 },
+  rowIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.sm,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   toggleText: { flex: 1 },
-  timeRow: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
-  blocked: { marginTop: 12, gap: 8 },
-  blockedText: { fontSize: fontSizes.small, color: colors.danger },
+  timeRow: { paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  blocked: {
+    backgroundColor: colors.dangerSoft,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginTop: spacing.md,
+    gap: spacing.xs,
+  },
+  blockedTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  blockedText: { flex: 1, fontSize: fontSizes.sm, color: colors.dangerText },
   blockedLink: {
-    fontSize: fontSizes.small,
-    fontWeight: '700',
-    color: colors.danger,
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: spacing.xs + 2,
+    minHeight: touch.min,
+  },
+  blockedLinkText: {
+    fontSize: fontSizes.sm,
+    fontWeight: fontWeights.bold,
+    color: colors.dangerText,
     textDecorationLine: 'underline',
   },
   disabled: { opacity: 0.55 },
-  soon: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
+  soon: { ...type.caps },
 });

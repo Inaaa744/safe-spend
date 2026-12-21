@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { View, Pressable, ScrollView, StyleSheet, Alert } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text, TextInput } from '../components/ScaledText';
-import { colors, fontSizes } from '../theme';
+import Screen from '../components/Screen';
+import ScreenHeader from '../components/ScreenHeader';
+import Button from '../components/Button';
+import FieldError from '../components/FieldError';
+import { colors, fontSizes, spacing, touch, type, input } from '../theme';
 import { logInWithPhone, authErrorType } from '../logic/firebase';
 import { validatePhone, validatePin } from '../logic/validation';
 
@@ -16,6 +21,8 @@ const content = {
     pinHelp: 'Enter your 6-digit PIN',
     show: 'Show',
     hide: 'Hide',
+    showPin: 'Show PIN',
+    hidePin: 'Hide PIN',
     forgot: 'Forgot PIN?',
     login: 'Log in',
     or: 'or',
@@ -23,7 +30,7 @@ const content = {
     forgotMsg: 'To reset your PIN, please contact support.',
     fingerprint: 'Use fingerprint',
     secure: 'Log in with your phone number and PIN to see your records',
-    newUser: 'New to Safe Spend? ',
+    newUser: 'New to Safe Spend?',
     create: 'Create an account',
     phoneError: 'Enter a phone number with 9 or 10 digits.',
     pinError: 'Enter your 6-digit PIN.',
@@ -42,6 +49,8 @@ const content = {
     pinHelp: 'Masukkan PIN 6 digit anda',
     show: 'Papar',
     hide: 'Sembunyi',
+    showPin: 'Papar PIN',
+    hidePin: 'Sembunyi PIN',
     forgot: 'Lupa PIN?',
     forgotTitle: 'Lupa PIN anda?',
     forgotMsg: 'Untuk menetapkan semula PIN anda, sila hubungi sokongan.',
@@ -49,7 +58,7 @@ const content = {
     or: 'atau',
     fingerprint: 'Guna cap jari',
     secure: 'Log masuk dengan nombor telefon dan PIN anda untuk melihat rekod anda',
-    newUser: 'Baru di Safe Spend? ',
+    newUser: 'Baru di Safe Spend?',
     create: 'Buat akaun',
     phoneError: 'Masukkan nombor telefon 9 atau 10 digit.',
     pinError: 'Masukkan PIN 6 digit anda.',
@@ -93,113 +102,139 @@ export default function LoginScreen({ language, onBack, onSignUp, onEnter }) {
   };
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.container}
-      keyboardShouldPersistTaps="handled"
-    >
-      <View style={styles.header}>
-        <Pressable onPress={onBack} style={styles.back}>
-          <Text style={styles.backText}>‹</Text>
-        </Pressable>
-        <Text style={styles.headerText}>{t.header}</Text>
-        <View style={styles.back} />
-      </View>
-
-      <Text style={styles.title}>{t.title}</Text>
-      <Text style={styles.muted}>{t.subtitle}</Text>
-
-      <Text style={styles.label}>{t.phone}</Text>
-      <View style={styles.inputBox}>
-        <Text style={styles.prefix}>+60</Text>
-        <TextInput
-          style={styles.input}
-          value={phone}
-          onChangeText={(value) => {
-            setPhone(value.replace(/[^0-9]/g, ''));
-            setError('');
-          }}
-          placeholder="12 345 6789"
-          placeholderTextColor={colors.textMuted}
-          keyboardType="number-pad"
-          maxLength={10}
-        />
-      </View>
-      <Text style={styles.help}>{t.phoneHelp}</Text>
-
-      <Text style={styles.label}>{t.pin}</Text>
-      <View style={styles.inputBox}>
-        <TextInput
-          style={styles.input}
-          value={pin}
-          onChangeText={(value) => {
-            setPin(value.replace(/[^0-9]/g, ''));
-            setError('');
-          }}
-          placeholder="••••••"
-          placeholderTextColor={colors.textMuted}
-          keyboardType="number-pad"
-          secureTextEntry={!showPin}
-          maxLength={6}
-        />
-        <Pressable onPress={() => setShowPin(!showPin)} style={styles.showButton}>
-          <Text style={styles.link}>{showPin ? t.hide : t.show}</Text>
-        </Pressable>
-      </View>
-      <Pressable style={styles.forgot} onPress={() => Alert.alert(t.forgotTitle, t.forgotMsg)}>
-        <Text style={styles.link}>{t.forgot}</Text>
-      </Pressable>
-
-      {error !== '' && <Text style={styles.error}>{error}</Text>}
-      <Pressable
-        style={[styles.button, styles.primaryButton, checking && styles.disabled]}
-        onPress={logIn}
-        disabled={checking}
+    <Screen>
+      <ScreenHeader language={language} title={t.header} onBack={onBack} logo />
+      <ScrollView
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
-        <Text style={[styles.buttonText, styles.onPrimary]}>{t.login}</Text>
-      </Pressable>
-      {/* Hidden for now – Future Work: fingerprint login
-      <Text style={styles.or}>{t.or}</Text>
-      <Pressable style={styles.button}>
-        <Text style={styles.buttonText}>{t.fingerprint}</Text>
-      </Pressable>
-      */}
-      <Text style={styles.secure}>🔒 {t.secure}</Text>
+        <Text style={styles.title} accessibilityRole="header">
+          {t.title}
+        </Text>
+        <Text style={styles.subtitle}>{t.subtitle}</Text>
 
-      <View style={styles.spacer} />
-      <Text style={styles.bottom}>
-        {t.newUser}
-        <Text style={styles.link} onPress={onSignUp}>{t.create}</Text>
-      </Text>
-    </ScrollView>
+        <Text style={styles.label}>{t.phone}</Text>
+        <View style={input.box}>
+          <Text style={styles.prefix}>+60</Text>
+          <TextInput
+            style={input.text}
+            value={phone}
+            onChangeText={(value) => {
+              setPhone(value.replace(/[^0-9]/g, ''));
+              setError('');
+            }}
+            placeholder="12 345 6789"
+            placeholderTextColor={colors.textMuted}
+            keyboardType="number-pad"
+            maxLength={10}
+            accessibilityLabel={t.phone}
+            accessibilityHint={t.phoneHelp}
+          />
+        </View>
+        <Text style={styles.help}>{t.phoneHelp}</Text>
+
+        <Text style={styles.label}>{t.pin}</Text>
+        <View style={input.box}>
+          <TextInput
+            style={input.text}
+            value={pin}
+            onChangeText={(value) => {
+              setPin(value.replace(/[^0-9]/g, ''));
+              setError('');
+            }}
+            placeholder="••••••"
+            placeholderTextColor={colors.textMuted}
+            keyboardType="number-pad"
+            secureTextEntry={!showPin}
+            maxLength={6}
+            accessibilityLabel={t.pin}
+            accessibilityHint={t.pinHelp}
+          />
+          <Pressable
+            onPress={() => setShowPin(!showPin)}
+            style={styles.showButton}
+            accessibilityRole="button"
+            accessibilityLabel={showPin ? t.hidePin : t.showPin}
+          >
+            <Ionicons
+              name={showPin ? 'eye-off-outline' : 'eye-outline'}
+              size={20}
+              color={colors.primary}
+            />
+            <Text style={type.link}>{showPin ? t.hide : t.show}</Text>
+          </Pressable>
+        </View>
+        <Pressable
+          style={styles.forgot}
+          onPress={() => Alert.alert(t.forgotTitle, t.forgotMsg)}
+          accessibilityRole="button"
+        >
+          <Text style={styles.link}>{t.forgot}</Text>
+        </Pressable>
+
+        <FieldError message={error} center style={styles.error} />
+        <Button title={t.login} onPress={logIn} disabled={checking} style={styles.button} />
+        {/* Hidden for now – Future Work: fingerprint login
+        <Text style={styles.or}>{t.or}</Text>
+        <Button title={t.fingerprint} variant="outline" />
+        */}
+        <View style={styles.secureRow}>
+          <Ionicons name="lock-closed" size={14} color={colors.textMuted} />
+          <Text style={styles.secure}>{t.secure}</Text>
+        </View>
+
+        <View style={styles.spacer} />
+        <View style={styles.bottom}>
+          <Text style={type.body}>{t.newUser}</Text>
+          <Pressable onPress={onSignUp} style={styles.bottomLink} accessibilityRole="link">
+            <Text style={styles.link}>{t.create}</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  container: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 60, paddingBottom: 32 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 },
-  back: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
-  backText: { fontSize: 32, color: colors.text },
-  headerText: { flexShrink: 1, textAlign: 'center', fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
-  title: { fontSize: 24, fontWeight: 'bold', color: colors.text },
-  muted: { fontSize: fontSizes.body, color: colors.textMuted, marginTop: 6 },
-  label: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text, marginTop: 20, marginBottom: 8 },
-  inputBox: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 14 },
-  prefix: { fontSize: fontSizes.body, color: colors.text, marginRight: 12 },
-  input: { flex: 1, paddingVertical: 15, fontSize: fontSizes.body, color: colors.text },
-  showButton: { paddingVertical: 12, paddingLeft: 12 },
-  help: { fontSize: fontSizes.small, color: colors.textMuted, marginTop: 6 },
-  forgot: { alignSelf: 'flex-end', paddingVertical: 12 },
-  link: { color: colors.primary, fontWeight: '700', textDecorationLine: 'underline' },
-  button: { borderWidth: 1, borderColor: colors.primary, borderRadius: 10, paddingVertical: 15, alignItems: 'center', marginTop: 8 },
-  primaryButton: { backgroundColor: colors.primary },
-  buttonText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text, textAlign: 'center' },
-  onPrimary: { color: colors.onPrimary },
-  or: { textAlign: 'center', color: colors.textMuted, marginTop: 12 },
-  secure: { fontSize: fontSizes.small, color: colors.textMuted, textAlign: 'center', marginTop: 16 },
-  spacer: { flex: 1, minHeight: 24 },
-  bottom: { textAlign: 'center', color: colors.text },
-  error: { fontSize: fontSizes.small, color: colors.danger, textAlign: 'center', marginBottom: 8 },
-  disabled: { opacity: 0.4 },
+  container: {
+    flexGrow: 1,
+    paddingHorizontal: spacing.xxl,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xxl,
+  },
+  title: { ...type.screenTitle, fontSize: fontSizes.xxl },
+  subtitle: { ...type.body, color: colors.textMuted, marginTop: spacing.xs + 2 },
+  label: { ...type.body, fontWeight: '600', marginTop: spacing.xl, marginBottom: spacing.sm },
+  prefix: { ...type.body, marginRight: spacing.md },
+  showButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: touch.min,
+    paddingLeft: spacing.md,
+  },
+  help: { ...type.muted, marginTop: spacing.xs + 2 },
+  forgot: { alignSelf: 'flex-end', minHeight: touch.min, justifyContent: 'center' },
+  link: { ...type.link, fontSize: fontSizes.md, textDecorationLine: 'underline' },
+  error: { marginBottom: spacing.sm },
+  button: { marginTop: spacing.sm },
+  or: { textAlign: 'center', color: colors.textMuted, marginTop: spacing.md },
+  secureRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs + 2,
+    marginTop: spacing.lg,
+  },
+  secure: { ...type.muted, flexShrink: 1, textAlign: 'center' },
+  spacer: { flex: 1, minHeight: spacing.xxl },
+  bottom: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    columnGap: spacing.xs + 2,
+  },
+  bottomLink: { minHeight: touch.min, justifyContent: 'center' },
 });

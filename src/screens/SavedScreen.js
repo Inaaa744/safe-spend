@@ -1,9 +1,12 @@
-import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '../components/ScaledText';
-import { colors, fontSizes } from '../theme';
+import Screen from '../components/Screen';
+import Button from '../components/Button';
+import { colors, fontSizes, fontWeights, spacing, type, card } from '../theme';
 import { formatRM } from '../logic/calculations';
 import { formatDateTime } from '../utils/dates';
-import { categoryLabel } from '../categories';
+import { entryLabel } from '../categories';
 
 const content = {
   EN: {
@@ -50,69 +53,92 @@ export default function SavedScreen({ language, entry, onDashboard, onHistory })
   const rows = [
     [t.type, typeLabel],
     [t.amount, formatRM(entry.amount)],
-    [t.category, categoryLabel(entry.category, language)],
+    [t.category, entryLabel(entry, language)],
     [t.when, formatDateTime(entry.date, language)],
   ];
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
-      <View style={styles.check}>
-        <Text style={styles.checkText}>✓</Text>
-      </View>
-      <Text style={styles.title}>{t.title}</Text>
-      <Text style={styles.muted}>{t.sub}</Text>
+    <Screen>
+      <ScrollView contentContainerStyle={styles.container}>
+        <View style={styles.check} accessible={false}>
+          <Ionicons name="checkmark" size={44} color={colors.onPrimary} />
+        </View>
+        <Text style={styles.title} accessibilityRole="header" accessibilityLiveRegion="polite">
+          {t.title}
+        </Text>
+        <Text style={styles.sub}>{t.sub}</Text>
 
-      <View style={styles.card}>
-        <Text style={styles.smallCaps}>{t.details}</Text>
-        {rows.map(([label, value]) => (
-          <View key={label} style={styles.row}>
-            <Text style={[styles.muted, styles.rowLabel]}>{label}</Text>
-            <Text style={styles.value}>{value}</Text>
-          </View>
-        ))}
-      </View>
+        <View style={styles.card}>
+          <Text style={type.caps}>{t.details}</Text>
+          {rows.map(([label, value]) => (
+            <View key={label} style={styles.row}>
+              <Text style={[type.muted, styles.rowLabel]}>{label}</Text>
+              <Text style={styles.value}>{value}</Text>
+            </View>
+          ))}
+        </View>
 
-      <Pressable style={[styles.button, styles.primaryButton]} onPress={onDashboard}>
-        <Text style={[styles.buttonText, styles.onPrimary]}>{t.back}</Text>
-      </Pressable>
-      <Pressable style={styles.button} onPress={onHistory}>
-        <Text style={styles.buttonText}>{t.history}</Text>
-      </Pressable>
-      <Text style={[styles.muted, styles.foot]}>{t.foot}</Text>
-    </ScrollView>
+        <Button title={t.back} icon="home-outline" onPress={onDashboard} style={styles.first} />
+        <Button
+          title={t.history}
+          icon="time-outline"
+          variant="outline"
+          onPress={onHistory}
+          style={styles.second}
+        />
+        <View style={styles.footRow}>
+          <Ionicons name="lock-closed" size={14} color={colors.textMuted} />
+          <Text style={[type.muted, styles.foot]}>{t.foot}</Text>
+        </View>
+      </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  container: { paddingHorizontal: 24, paddingTop: 110, paddingBottom: 32 },
+  container: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xxl,
+    paddingVertical: spacing.xxl,
+  },
   check: {
     alignSelf: 'center',
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
     backgroundColor: colors.primary,
+    borderWidth: 6,
+    borderColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkText: { fontSize: 36, color: colors.onPrimary, fontWeight: 'bold' },
-  title: { fontSize: 24, fontWeight: 'bold', color: colors.text, textAlign: 'center', marginTop: 18 },
-  muted: { fontSize: fontSizes.small, color: colors.textMuted, textAlign: 'center', marginTop: 6 },
-  card: { backgroundColor: colors.card, borderRadius: 14, padding: 16, marginTop: 24 },
-  smallCaps: { fontSize: 11, fontWeight: '700', color: colors.textMuted, textAlign: 'left' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginTop: 12 },
-  rowLabel: { flexShrink: 1, textAlign: 'left' },
-  value: { flexShrink: 1, textAlign: 'right', fontSize: fontSizes.body, fontWeight: '700', color: colors.text },
-  button: {
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: 10,
-    paddingVertical: 15,
-    alignItems: 'center',
-    marginTop: 12,
+  title: { ...type.screenTitle, fontSize: fontSizes.xxl, textAlign: 'center', marginTop: spacing.lg },
+  sub: { ...type.muted, textAlign: 'center', marginTop: spacing.xs + 2 },
+  card: { ...card, marginTop: spacing.xxl },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    marginTop: spacing.md,
   },
-  primaryButton: { backgroundColor: colors.primary, marginTop: 28 },
-  buttonText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text, textAlign: 'center' },
-  onPrimary: { color: colors.onPrimary },
-  foot: { marginTop: 16 },
+  rowLabel: { flexShrink: 1 },
+  value: {
+    flexShrink: 1,
+    textAlign: 'right',
+    fontSize: fontSizes.md,
+    fontWeight: fontWeights.bold,
+    color: colors.text,
+  },
+  first: { marginTop: spacing.xxl },
+  second: { marginTop: spacing.md },
+  footRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs + 2,
+    marginTop: spacing.lg,
+  },
+  foot: { flexShrink: 1, textAlign: 'center' },
 });

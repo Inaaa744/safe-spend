@@ -2,12 +2,14 @@
 // Entries are saved with a fixed key (e.g. 'fuel'), and the screens show
 // the label in the language on screen. Older entries were saved with the
 // label itself (in EN or BM); categoryKey() turns those into keys too.
+// With "Other", the user types what it was for: it is saved as the entry's
+// note, and entryLabel() shows it instead of "Other".
 
 // "Where is it from?" choices on Add Entry, in screen order
 export const INCOME_SOURCES = ['grabfood', 'foodpanda', 'customer_sale', 'tips', 'other'];
 
 // "Category" choices for an expense, in screen order
-export const EXPENSE_CATEGORIES = ['fuel', 'packaging', 'ingredients', 'phone_data', 'repairs'];
+export const EXPENSE_CATEGORIES = ['fuel', 'packaging', 'ingredients', 'phone_data', 'repairs', 'other'];
 
 const LABELS = {
   grabfood: { EN: 'GrabFood', BM: 'GrabFood' },
@@ -41,4 +43,11 @@ export function categoryKey(saved) {
 export function categoryLabel(saved, language) {
   const key = categoryKey(saved);
   return LABELS[key] ? LABELS[key][language] : key;
+}
+
+// The name to show for a saved entry: what the user typed for "Other"
+// (entry.note), otherwise the category in the language on screen
+export function entryLabel(entry, language) {
+  if (categoryKey(entry.category) === 'other' && entry.note) return entry.note;
+  return categoryLabel(entry.category, language);
 }

@@ -1,14 +1,29 @@
 import { useEffect, useState } from 'react';
-import { View, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, Alert, Platform, StyleSheet } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text, TextInput } from '../components/ScaledText';
-import { colors, fontSizes } from '../theme';
+import Screen from '../components/Screen';
+import Button from '../components/Button';
+import Chip from '../components/Chip';
+import FieldError from '../components/FieldError';
 import BottomTabs from '../components/BottomTabs';
 import LoadError from '../components/LoadError';
+import {
+  colors,
+  fontSizes,
+  fontWeights,
+  radius,
+  spacing,
+  touch,
+  type,
+  card,
+  input,
+} from '../theme';
 import { loadSettings, saveSettings, getTransactions } from '../logic/storage';
 import { formatRM } from '../logic/calculations';
 import { validateBills } from '../logic/validation';
 import { JOB_KEYS, jobKey, jobName, jobLabel } from '../jobs';
-import { categoryLabel } from '../categories';
+import { entryLabel } from '../categories';
 
 const content = {
   EN: {
@@ -37,7 +52,11 @@ const content = {
     namePlaceholder: 'e.g. Amir',
     nameError: 'Enter your name.',
     changeWork: 'Change your work',
+    editBills: 'Edit your monthly bills',
     jobError: 'Pick the work you do.',
+    jobNote: 'What is your work?',
+    jobNotePlaceholder: 'Tailor',
+    jobNoteError: 'Please type your work.',
   },
   BM: {
     title: 'Profil',
@@ -65,7 +84,11 @@ const content = {
     namePlaceholder: 'cth. Amir',
     nameError: 'Masukkan nama anda.',
     changeWork: 'Tukar kerja anda',
+    editBills: 'Ubah bil bulanan anda',
     jobError: 'Pilih kerja yang anda buat.',
+    jobNote: 'Apakah kerja anda?',
+    jobNotePlaceholder: 'Tukang jahit',
+    jobNoteError: 'Sila taip kerja anda.',
   },
 };
 
@@ -81,6 +104,7 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
   const [nameError, setNameError] = useState('');
   const [editingJob, setEditingJob] = useState(false);
   const [jobChoice, setJobChoice] = useState(''); // a key from jobs.js, '' = none
+  const [jobNoteText, setJobNoteText] = useState(''); // what the user typed for "Other"
   const [jobError, setJobError] = useState('');
   const [failed, setFailed] = useState(false); // true when the data could not be loaded
 
@@ -91,8 +115,19 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
         // "Income from": every different place the user has recorded income from.
         // Entries come back with the source's key, so EN and BM entries of the
         // same source count once; the label is picked when it is shown.
-        const sources = list.filter((entry) => entry.type === 'income').map((entry) => entry.category);
-        setPlatforms([...new Set(sources)]);
+        // "Other" entries count once per note the user typed (newest spelling).
+        const seen = new Set();
+        const sources = [];
+        list
+          .filter((entry) => entry.type === 'income')
+          .forEach((entry) => {
+            const note = entry.category === 'other' && entry.note ? entry.note : '';
+            const id = note ? 'note:' + note.toLowerCase() : entry.category;
+            if (seen.has(id)) return;
+            seen.add(id);
+            sources.push({ id, category: entry.category, note });
+          });
+        setPlatforms(sources);
         setFailed(false);
       })
       .catch((error) => {
@@ -139,6 +174,7 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
 
   const startEditJob = () => {
     setJobChoice(jobKey(settings.job));
+    setJobNoteText(settings.jobNote || '');
     setJobError('');
     setEditingJob(true);
   };
@@ -148,8 +184,15 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
       setJobError(t.jobError);
       return;
     }
-    // Saved as a key, the same way Sign Up saves it
-    if (await save({ job: jobChoice }, setJobError)) setEditingJob(false);
+    const note = jobNoteText.trim();
+    if (jobChoice === 'other' && note === '') {
+      setJobError(t.jobNoteError);
+      return;
+    }
+    // Saved as a key, the same way Sign Up saves it. jobNote is only kept
+    // for "Other"; picking a listed job clears it.
+    const changes = { job: jobChoice, jobNote: jobChoice === 'other' ? note : '' };
+    if (await save(changes, setJobError)) setEditingJob(false);
   };
 
   const startEditBills = () => {
@@ -171,13 +214,22 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
   // Cancel / Save under an open editor
   const editButtons = (onCancel, onSave) => (
     <View style={styles.editRow}>
-      <Pressable style={styles.small} onPress={onCancel} accessibilityRole="button">
-        <Text style={styles.smallText}>{t.cancel}</Text>
-      </Pressable>
-      <Pressable style={[styles.small, styles.primaryFill]} onPress={onSave} accessibilityRole="button">
-        <Text style={[styles.smallText, styles.onPrimary]}>{t.save}</Text>
-      </Pressable>
+      <Button compact variant="outline" title={t.cancel} onPress={onCancel} />
+      <Button compact icon="checkmark" title={t.save} onPress={onSave} />
     </View>
+  );
+
+  // Small "Edit" / "Change" text button in a card's top corner
+  const cardAction = (label, onPress, accessibilityLabel) => (
+    <Pressable
+      onPress={onPress}
+      style={styles.cardAction}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+    >
+      <Ionicons name="create-outline" size={16} color={colors.primary} />
+      <Text style={type.link}>{label}</Text>
+    </Pressable>
   );
 
   const confirmLogout = () =>
@@ -192,30 +244,57 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
     );
 
   const menu = [
-    [t.settings, onSettings],
+    [t.settings, 'settings-outline', onSettings],
     // Hidden for now – Future Work: Change PIN
-    // [t.pin, () => Alert.alert(t.pin, t.soon, undefined, { cancelable: true })],
-    [t.help, () => Alert.alert('Safe Spend', t.helpText, undefined, { cancelable: true })],
+    // [t.pin, 'key-outline', () => Alert.alert(t.pin, t.soon, undefined, { cancelable: true })],
+    [t.help, 'help-circle-outline', () => Alert.alert('Safe Spend', t.helpText, undefined, { cancelable: true })],
   ];
 
+  // One row of the menu at the bottom; danger rows are red with no arrow
+  const menuRow = (label, icon, onPress, danger = false) => (
+    <Pressable
+      key={label}
+      onPress={onPress}
+      android_ripple={{ color: danger ? colors.dangerSoft : colors.primarySoft }}
+      style={({ pressed }) => [
+        styles.menu,
+        danger && styles.lastRow,
+        pressed && Platform.OS !== 'android' && (danger ? styles.menuPressedDanger : styles.menuPressed),
+      ]}
+      accessibilityRole="button"
+    >
+      <View style={[styles.menuIcon, danger && styles.menuIconDanger]}>
+        <Ionicons name={icon} size={20} color={danger ? colors.danger : colors.primary} />
+      </View>
+      <Text style={[styles.menuText, danger && styles.menuTextDanger]}>{label}</Text>
+      {!danger && <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />}
+    </Pressable>
+  );
+
   return (
-    <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.title}>{t.title}</Text>
+    <Screen edges={['top']}>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Text style={type.screenTitle} accessibilityRole="header">
+          {t.title}
+        </Text>
 
         {failed ? (
           <LoadError language={language} onRetry={load} />
         ) : (
           <>
             <View style={styles.userRow}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{name ? name[0].toUpperCase() : '👤'}</Text>
+              <View style={styles.avatar} accessible={false}>
+                {name ? (
+                  <Text style={styles.avatarText}>{name[0].toUpperCase()}</Text>
+                ) : (
+                  <Ionicons name="person" size={26} color={colors.onPrimary} />
+                )}
               </View>
               <View style={styles.userText}>
                 {editingName ? (
-                  <View style={styles.inputBox}>
+                  <View style={input.box}>
                     <TextInput
-                      style={[styles.input, styles.nameInput]}
+                      style={[input.text, styles.nameInput]}
                       value={nameText}
                       onChangeText={(value) => {
                         setNameText(value);
@@ -231,73 +310,79 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
                 ) : (
                   <Text style={styles.name}>{name || '—'}</Text>
                 )}
-                {phone !== '' && <Text style={styles.muted}>{phone}</Text>}
+                {phone !== '' && <Text style={type.muted}>{phone}</Text>}
               </View>
               {!editingName && settings && (
-                <Pressable
-                  style={styles.small}
+                <Button
+                  compact
+                  variant="outline"
+                  icon="create-outline"
+                  title={t.edit}
                   onPress={startEditName}
-                  accessibilityRole="button"
                   accessibilityLabel={t.editName}
-                >
-                  <Text style={styles.smallText}>{t.edit}</Text>
-                </Pressable>
+                />
               )}
             </View>
             {editingName && (
               <>
-                {nameError !== '' && <Text style={styles.error}>{nameError}</Text>}
+                <FieldError message={nameError} />
                 {editButtons(() => setEditingName(false), saveName)}
               </>
             )}
 
             <View style={styles.card}>
               <View style={styles.cardTop}>
-                <Text style={styles.smallCaps}>{t.myWork}</Text>
-                {!editingJob && settings && (
-                  <Pressable
-                    onPress={startEditJob}
-                    hitSlop={10}
-                    accessibilityRole="button"
-                    accessibilityLabel={t.changeWork}
-                  >
-                    <Text style={styles.link}>{t.change}</Text>
-                  </Pressable>
-                )}
+                <Text style={[type.caps, styles.caps]}>{t.myWork}</Text>
+                {!editingJob && settings && cardAction(t.change, startEditJob, t.changeWork)}
               </View>
               {editingJob ? (
                 <>
-                  <View style={styles.chips}>
+                  <View style={styles.chips} accessibilityRole="radiogroup">
                     {JOB_KEYS.map((key) => (
-                      <Pressable
+                      <Chip
                         key={key}
+                        label={jobName(key, language)}
+                        selected={jobChoice === key}
                         onPress={() => {
                           setJobChoice(key);
                           setJobError('');
                         }}
-                        style={[styles.chip, jobChoice === key && styles.primaryFill]}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected: jobChoice === key }}
-                      >
-                        <Text style={[styles.chipText, jobChoice === key && styles.onPrimary]}>
-                          {jobChoice === key ? '✓ ' : ''}
-                          {jobName(key, language)}
-                        </Text>
-                      </Pressable>
+                      />
                     ))}
                   </View>
-                  {jobError !== '' && <Text style={styles.error}>{jobError}</Text>}
+                  {jobChoice === 'other' && (
+                    <>
+                      <Text style={styles.fieldLabel}>{t.jobNote}</Text>
+                      <View style={[input.box, jobError === t.jobNoteError && input.error]}>
+                        <TextInput
+                          style={input.text}
+                          value={jobNoteText}
+                          onChangeText={(value) => {
+                            setJobNoteText(value);
+                            setJobError('');
+                          }}
+                          placeholder={t.jobNotePlaceholder}
+                          placeholderTextColor={colors.textMuted}
+                          maxLength={30}
+                          accessibilityLabel={t.jobNote}
+                        />
+                      </View>
+                    </>
+                  )}
+                  <FieldError message={jobError} />
                   {editButtons(() => setEditingJob(false), saveJob)}
                 </>
               ) : (
-                <Text style={styles.work}>{jobLabel(settings?.job, language) || '—'}</Text>
+                <Text style={styles.work}>
+                  {jobLabel(settings?.job, language, settings?.jobNote) || '—'}
+                </Text>
               )}
               <View style={styles.platformRow}>
-                <Text style={styles.muted}>{t.platforms}</Text>
-                {platforms.length === 0 && <Text style={styles.muted}>{t.noIncome}</Text>}
+                <Text style={type.muted}>{t.platforms}</Text>
+                {platforms.length === 0 && <Text style={type.muted}>{t.noIncome}</Text>}
                 {platforms.map((p) => (
-                  <Text key={p} style={styles.pill}>
-                    {categoryLabel(p, language)}
+                  <Text key={p.id} style={styles.pill}>
+                    {entryLabel(p, language)}
                   </Text>
                 ))}
               </View>
@@ -305,130 +390,125 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
 
             <View style={styles.card}>
               <View style={styles.cardTop}>
-                <Text style={styles.smallCaps}>{t.billsTitle}</Text>
-                {!editingBills && settings && (
-                  <Pressable onPress={startEditBills} hitSlop={10} accessibilityRole="button">
-                    <Text style={styles.link}>{t.edit}</Text>
-                  </Pressable>
-                )}
+                <Text style={[type.caps, styles.caps]}>{t.billsTitle}</Text>
+                {!editingBills && settings && cardAction(t.edit, startEditBills, t.editBills)}
               </View>
 
               {editingBills ? (
                 <>
-                  <View style={styles.inputBox}>
+                  <View style={[input.box, styles.billsBox]}>
                     <Text style={styles.prefix}>RM</Text>
                     <TextInput
-                      style={styles.input}
+                      style={[input.text, styles.billsInput]}
                       value={billsText}
                       onChangeText={(value) => {
                         setBillsText(value.replace(/[^0-9.]/g, ''));
                         setBillsError('');
                       }}
                       keyboardType="decimal-pad"
+                      accessibilityLabel={t.editBills}
                       autoFocus
                     />
                   </View>
-                  {billsError !== '' && <Text style={styles.error}>{billsError}</Text>}
+                  <FieldError message={billsError} />
                   {editButtons(() => setEditingBills(false), saveBills)}
                 </>
               ) : (
                 <Text style={styles.work}>{formatRM(bills)}</Text>
               )}
-              <Text style={styles.muted}>
+              <Text style={type.muted}>
                 {t.billsNote} ({formatRM(bills / 30)} {t.perDay})
               </Text>
             </View>
           </>
         )}
 
-        {menu.map(([label, action]) => (
-          <Pressable key={label} style={styles.menu} onPress={action}>
-            <Text style={styles.menuText}>{label}</Text>
-            <Text style={styles.chevron}>›</Text>
-          </Pressable>
-        ))}
-
-        <Pressable style={styles.menu} onPress={confirmLogout} accessibilityRole="button">
-          <Text style={styles.menuText}>{t.logout}</Text>
-        </Pressable>
+        <View style={styles.menuList}>
+          {menu.map(([label, icon, action]) => menuRow(label, icon, action))}
+          {menuRow(t.logout, 'log-out-outline', confirmLogout, true)}
+        </View>
       </ScrollView>
 
       <BottomTabs language={language} active="profile" onChange={onTab} />
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  container: { paddingHorizontal: 20, paddingTop: 60, paddingBottom: 20 },
-  title: { fontSize: 24, fontWeight: 'bold', color: colors.text },
-  userRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18 },
+  container: { paddingHorizontal: spacing.screen, paddingTop: spacing.lg, paddingBottom: spacing.xxl },
+  userRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.lg },
   avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: colors.primary,
+    borderWidth: 3,
+    borderColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontSize: 22, fontWeight: 'bold', color: colors.onPrimary },
+  avatarText: { fontSize: fontSizes.xl, fontWeight: fontWeights.bold, color: colors.onPrimary },
   userText: { flex: 1 },
-  name: { fontSize: 18, fontWeight: 'bold', color: colors.text },
-  muted: { fontSize: fontSizes.small, color: colors.textMuted },
-  small: { borderWidth: 1, borderColor: colors.primary, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 12 },
-  smallText: { fontSize: fontSizes.small, fontWeight: '600', color: colors.primary },
-  card: { backgroundColor: colors.card, borderRadius: 14, padding: 14, marginTop: 14 },
-  cardTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  smallCaps: { flexShrink: 1, fontSize: 11, fontWeight: '700', color: colors.textMuted },
-  link: { fontSize: fontSizes.small, fontWeight: '700', color: colors.primary },
-  work: { fontSize: 22, fontWeight: 'bold', color: colors.text, marginVertical: 6 },
-  platformRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
-  pill: {
-    fontSize: fontSizes.small,
-    fontWeight: '600',
-    color: colors.text,
-    backgroundColor: colors.background,
-    borderRadius: 12,
-    paddingVertical: 3,
-    paddingHorizontal: 8,
-    overflow: 'hidden',
-  },
-  inputBox: {
+  name: { fontSize: fontSizes.lg, fontWeight: fontWeights.bold, color: colors.text },
+  nameInput: { fontSize: fontSizes.lg, paddingVertical: spacing.sm },
+  card: { ...card, marginTop: spacing.lg },
+  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
+  caps: { flexShrink: 1 },
+  cardAction: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: touch.min,
+    paddingLeft: spacing.sm,
+  },
+  work: { fontSize: fontSizes.xl, fontWeight: fontWeights.bold, color: colors.text, marginBottom: spacing.sm },
+  platformRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.xs + 2 },
+  pill: {
+    fontSize: fontSizes.sm,
+    fontWeight: fontWeights.semibold,
+    color: colors.text,
+    backgroundColor: colors.background,
+    borderRadius: radius.pill,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.md,
+    overflow: 'hidden',
+  },
+  billsBox: { marginTop: spacing.xs },
+  prefix: { fontSize: fontSizes.md, color: colors.textMuted, marginRight: spacing.sm },
+  billsInput: { fontSize: fontSizes.xl, fontWeight: fontWeights.bold },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginVertical: spacing.sm },
+  fieldLabel: { ...type.body, fontWeight: fontWeights.semibold, marginTop: spacing.xs, marginBottom: spacing.sm },
+  editRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm, marginVertical: spacing.sm },
+  menuList: {
+    marginTop: spacing.xxl,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 10,
-    backgroundColor: colors.background,
-    paddingHorizontal: 12,
-    marginTop: 8,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
   },
-  prefix: { fontSize: fontSizes.body, color: colors.textMuted, marginRight: 8 },
-  input: { flex: 1, paddingVertical: 10, fontSize: 20, fontWeight: 'bold', color: colors.text },
-  nameInput: { fontSize: 18, paddingVertical: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 8 },
-  chip: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 20,
-    backgroundColor: colors.background,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-  },
-  chipText: { fontSize: fontSizes.small, color: colors.text },
-  error: { fontSize: fontSizes.small, color: colors.danger, marginTop: 6 },
-  editRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginVertical: 8 },
-  primaryFill: { backgroundColor: colors.primary, borderColor: colors.primary },
-  onPrimary: { color: colors.onPrimary },
   menu: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingVertical: 16,
+    gap: spacing.md,
+    minHeight: 56,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+    backgroundColor: colors.background,
   },
-  menuText: { flexShrink: 1, fontSize: fontSizes.body, color: colors.text },
-  chevron: { fontSize: 22, color: colors.textMuted },
+  lastRow: { borderBottomWidth: 0 },
+  menuPressed: { backgroundColor: colors.card },
+  menuPressedDanger: { backgroundColor: colors.dangerSoft },
+  menuIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.sm,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuIconDanger: { backgroundColor: colors.dangerSoft },
+  menuText: { flex: 1, fontSize: fontSizes.md, color: colors.text },
+  menuTextDanger: { color: colors.danger, fontWeight: fontWeights.semibold },
 });
