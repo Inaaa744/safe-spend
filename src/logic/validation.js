@@ -43,6 +43,13 @@ export function validateEntry(entry) {
   return { isValid, errors, missing };
 }
 
+// Monthly must-pay bills (Sign Up and Profile): 0 is allowed (no bills);
+// otherwise a money amount with up to 2 decimals, at most RM 100,000
+export function validateBills(text) {
+  const value = String(text ?? '').trim();
+  return /^\d+(\.\d{1,2})?$/.test(value) && Number(value) <= 100000;
+}
+
 // PIN must be exactly 6 numbers
 export function validatePin(pin) {
   return /^\d{6}$/.test(String(pin));

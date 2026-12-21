@@ -84,9 +84,12 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
 
   // Find the newest saved income for the "Same as last time" shortcut
   useEffect(() => {
-    getTransactions().then((list) => {
-      setLastIncome(list.find((entry) => entry.type === 'income') || null);
-    });
+    getTransactions()
+      .then((list) => {
+        setLastIncome(list.find((entry) => entry.type === 'income') || null);
+      })
+      // Not loaded (e.g. no internet): the shortcut is simply not shown
+      .catch((error) => console.log('AddEntry load error:', error));
   }, []);
 
   const changeAmount = (value) => {
@@ -181,7 +184,8 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
         <Text style={styles.center}>{isIncome ? t.amountEarned : t.amountSpent}</Text>
         <Text style={styles.amount}>
           <Text style={styles.rm}>RM </Text>
-          {amount === '' ? '0.00' : amount}
+          {/* Grey until the user types, so it reads as empty */}
+          {amount === '' ? <Text style={styles.placeholder}>0.00</Text> : amount}
         </Text>
 
         {isIncome ? (
@@ -258,6 +262,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center', color: colors.textMuted, marginTop: 16 },
   amount: { textAlign: 'center', fontSize: 44, fontWeight: 'bold', color: colors.text },
   rm: { fontSize: 20, color: colors.textMuted },
+  placeholder: { color: colors.textMuted, opacity: 0.6 },
   same: {
     alignSelf: 'center',
     backgroundColor: colors.card,

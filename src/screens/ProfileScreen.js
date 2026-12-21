@@ -3,8 +3,10 @@ import { View, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
 import { Text, TextInput } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import BottomTabs from '../components/BottomTabs';
-import { getSettings, saveSettings, getTransactions } from '../logic/storage';
+import LoadError from '../components/LoadError';
+import { loadSettings, saveSettings, getTransactions } from '../logic/storage';
 import { formatRM } from '../logic/calculations';
+import { validateBills } from '../logic/validation';
 import { JOB_KEYS, jobKey, jobName, jobLabel } from '../jobs';
 import { categoryLabel } from '../categories';
 
@@ -21,6 +23,7 @@ const content = {
     pin: 'Change PIN',
     help: 'Help: how Safe Spend works',
     logout: 'Log out',
+    logoutTitle: 'Log out of Safe Spend?',
     soon: 'Coming in a future version.',
     helpText:
       'Record what you earn and spend. Safe Spend sets aside money for your bills, then shows how much you can safely spend today.',
@@ -48,6 +51,7 @@ const content = {
     pin: 'Tukar PIN',
     help: 'Bantuan: cara Safe Spend berfungsi',
     logout: 'Log keluar',
+    logoutTitle: 'Log keluar dari Safe Spend?',
     soon: 'Tersedia dalam versi seterusnya.',
     helpText:
       'Rekod pendapatan dan belanja anda. Safe Spend asingkan wang untuk bil anda, kemudian tunjuk berapa yang selamat dibelanjakan hari ini.',
@@ -78,29 +82,39 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
   const [editingJob, setEditingJob] = useState(false);
   const [jobChoice, setJobChoice] = useState(''); // a key from jobs.js, '' = none
   const [jobError, setJobError] = useState('');
+  const [failed, setFailed] = useState(false); // true when the data could not be loaded
+
+  const load = () =>
+    Promise.all([loadSettings(), getTransactions()])
+      .then(([saved, list]) => {
+        setSettings(saved);
+        // "Income from": every different place the user has recorded income from.
+        // Entries come back with the source's key, so EN and BM entries of the
+        // same source count once; the label is picked when it is shown.
+        const sources = list.filter((entry) => entry.type === 'income').map((entry) => entry.category);
+        setPlatforms([...new Set(sources)]);
+        setFailed(false);
+      })
+      .catch((error) => {
+        console.log('Profile load error:', error);
+        setFailed(true);
+      });
 
   // Runs every time Profile is opened
   useEffect(() => {
-    Promise.all([getSettings(), getTransactions()]).then(([saved, list]) => {
-      setSettings(saved);
-      // "Income from": every different place the user has recorded income from.
-      // Entries come back with the source's key, so EN and BM entries of the
-      // same source count once; the label is picked when it is shown.
-      const sources = list.filter((entry) => entry.type === 'income').map((entry) => entry.category);
-      setPlatforms([...new Set(sources)]);
-    });
+    load();
   }, []);
 
   const name = settings?.name || '';
   const phone = settings?.phone ? '+60 ' + settings.phone : '';
   const bills = settings ? settings.monthlyBills : 0;
 
-  // Saves the changes, then shows the saved settings again.
+  // Saves the changes, then shows them.
   // Returns false (and shows the error) if saving failed.
   const save = async (changes, setError) => {
     try {
       await saveSettings(changes);
-      setSettings(await getSettings());
+      setSettings((current) => ({ ...current, ...changes }));
       return true;
     } catch {
       setError(t.saveFailed);
@@ -147,7 +161,7 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
   const saveBills = async () => {
     const text = billsText.trim();
     // 0 is allowed (no bills); otherwise a normal money amount
-    if (!/^\d+(\.\d{1,2})?$/.test(text) || Number(text) > 100000) {
+    if (!validateBills(text)) {
       setBillsError(t.billsError);
       return;
     }
@@ -166,6 +180,17 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
     </View>
   );
 
+  const confirmLogout = () =>
+    Alert.alert(
+      t.logoutTitle,
+      undefined,
+      [
+        { text: t.cancel, style: 'cancel' },
+        { text: t.logout, style: 'destructive', onPress: onLogout },
+      ],
+      { cancelable: true }
+    );
+
   const menu = [
     [t.settings, onSettings],
     // Hidden for now – Future Work: Change PIN
@@ -178,137 +203,143 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
       <ScrollView contentContainerStyle={styles.container}>
         <Text style={styles.title}>{t.title}</Text>
 
-        <View style={styles.userRow}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{name ? name[0].toUpperCase() : '👤'}</Text>
-          </View>
-          <View style={styles.userText}>
-            {editingName ? (
-              <View style={styles.inputBox}>
-                <TextInput
-                  style={[styles.input, styles.nameInput]}
-                  value={nameText}
-                  onChangeText={(value) => {
-                    setNameText(value);
-                    setNameError('');
-                  }}
-                  placeholder={t.namePlaceholder}
-                  placeholderTextColor={colors.textMuted}
-                  accessibilityLabel={t.editName}
-                  maxLength={40}
-                  autoFocus
-                />
-              </View>
-            ) : (
-              <Text style={styles.name}>{name || '—'}</Text>
-            )}
-            {phone !== '' && <Text style={styles.muted}>{phone}</Text>}
-          </View>
-          {!editingName && settings && (
-            <Pressable
-              style={styles.small}
-              onPress={startEditName}
-              accessibilityRole="button"
-              accessibilityLabel={t.editName}
-            >
-              <Text style={styles.smallText}>{t.edit}</Text>
-            </Pressable>
-          )}
-        </View>
-        {editingName && (
+        {failed ? (
+          <LoadError language={language} onRetry={load} />
+        ) : (
           <>
-            {nameError !== '' && <Text style={styles.error}>{nameError}</Text>}
-            {editButtons(() => setEditingName(false), saveName)}
-          </>
-        )}
-
-        <View style={styles.card}>
-          <View style={styles.cardTop}>
-            <Text style={styles.smallCaps}>{t.myWork}</Text>
-            {!editingJob && settings && (
-              <Pressable
-                onPress={startEditJob}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={t.changeWork}
-              >
-                <Text style={styles.link}>{t.change}</Text>
-              </Pressable>
+            <View style={styles.userRow}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{name ? name[0].toUpperCase() : '👤'}</Text>
+              </View>
+              <View style={styles.userText}>
+                {editingName ? (
+                  <View style={styles.inputBox}>
+                    <TextInput
+                      style={[styles.input, styles.nameInput]}
+                      value={nameText}
+                      onChangeText={(value) => {
+                        setNameText(value);
+                        setNameError('');
+                      }}
+                      placeholder={t.namePlaceholder}
+                      placeholderTextColor={colors.textMuted}
+                      accessibilityLabel={t.editName}
+                      maxLength={40}
+                      autoFocus
+                    />
+                  </View>
+                ) : (
+                  <Text style={styles.name}>{name || '—'}</Text>
+                )}
+                {phone !== '' && <Text style={styles.muted}>{phone}</Text>}
+              </View>
+              {!editingName && settings && (
+                <Pressable
+                  style={styles.small}
+                  onPress={startEditName}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.editName}
+                >
+                  <Text style={styles.smallText}>{t.edit}</Text>
+                </Pressable>
+              )}
+            </View>
+            {editingName && (
+              <>
+                {nameError !== '' && <Text style={styles.error}>{nameError}</Text>}
+                {editButtons(() => setEditingName(false), saveName)}
+              </>
             )}
-          </View>
-          {editingJob ? (
-            <>
-              <View style={styles.chips}>
-                {JOB_KEYS.map((key) => (
+
+            <View style={styles.card}>
+              <View style={styles.cardTop}>
+                <Text style={styles.smallCaps}>{t.myWork}</Text>
+                {!editingJob && settings && (
                   <Pressable
-                    key={key}
-                    onPress={() => {
-                      setJobChoice(key);
-                      setJobError('');
-                    }}
-                    style={[styles.chip, jobChoice === key && styles.primaryFill]}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: jobChoice === key }}
+                    onPress={startEditJob}
+                    hitSlop={10}
+                    accessibilityRole="button"
+                    accessibilityLabel={t.changeWork}
                   >
-                    <Text style={[styles.chipText, jobChoice === key && styles.onPrimary]}>
-                      {jobChoice === key ? '✓ ' : ''}
-                      {jobName(key, language)}
-                    </Text>
+                    <Text style={styles.link}>{t.change}</Text>
                   </Pressable>
+                )}
+              </View>
+              {editingJob ? (
+                <>
+                  <View style={styles.chips}>
+                    {JOB_KEYS.map((key) => (
+                      <Pressable
+                        key={key}
+                        onPress={() => {
+                          setJobChoice(key);
+                          setJobError('');
+                        }}
+                        style={[styles.chip, jobChoice === key && styles.primaryFill]}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: jobChoice === key }}
+                      >
+                        <Text style={[styles.chipText, jobChoice === key && styles.onPrimary]}>
+                          {jobChoice === key ? '✓ ' : ''}
+                          {jobName(key, language)}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  {jobError !== '' && <Text style={styles.error}>{jobError}</Text>}
+                  {editButtons(() => setEditingJob(false), saveJob)}
+                </>
+              ) : (
+                <Text style={styles.work}>{jobLabel(settings?.job, language) || '—'}</Text>
+              )}
+              <View style={styles.platformRow}>
+                <Text style={styles.muted}>{t.platforms}</Text>
+                {platforms.length === 0 && <Text style={styles.muted}>{t.noIncome}</Text>}
+                {platforms.map((p) => (
+                  <Text key={p} style={styles.pill}>
+                    {categoryLabel(p, language)}
+                  </Text>
                 ))}
               </View>
-              {jobError !== '' && <Text style={styles.error}>{jobError}</Text>}
-              {editButtons(() => setEditingJob(false), saveJob)}
-            </>
-          ) : (
-            <Text style={styles.work}>{jobLabel(settings?.job, language) || '—'}</Text>
-          )}
-          <View style={styles.platformRow}>
-            <Text style={styles.muted}>{t.platforms}</Text>
-            {platforms.length === 0 && <Text style={styles.muted}>{t.noIncome}</Text>}
-            {platforms.map((p) => (
-              <Text key={p} style={styles.pill}>
-                {categoryLabel(p, language)}
-              </Text>
-            ))}
-          </View>
-        </View>
+            </View>
 
-        <View style={styles.card}>
-          <View style={styles.cardTop}>
-            <Text style={styles.smallCaps}>{t.billsTitle}</Text>
-            {!editingBills && settings && (
-              <Pressable onPress={startEditBills} hitSlop={10} accessibilityRole="button">
-                <Text style={styles.link}>{t.edit}</Text>
-              </Pressable>
-            )}
-          </View>
-
-          {editingBills ? (
-            <>
-              <View style={styles.inputBox}>
-                <Text style={styles.prefix}>RM</Text>
-                <TextInput
-                  style={styles.input}
-                  value={billsText}
-                  onChangeText={(value) => {
-                    setBillsText(value.replace(/[^0-9.]/g, ''));
-                    setBillsError('');
-                  }}
-                  keyboardType="decimal-pad"
-                  autoFocus
-                />
+            <View style={styles.card}>
+              <View style={styles.cardTop}>
+                <Text style={styles.smallCaps}>{t.billsTitle}</Text>
+                {!editingBills && settings && (
+                  <Pressable onPress={startEditBills} hitSlop={10} accessibilityRole="button">
+                    <Text style={styles.link}>{t.edit}</Text>
+                  </Pressable>
+                )}
               </View>
-              {billsError !== '' && <Text style={styles.error}>{billsError}</Text>}
-              {editButtons(() => setEditingBills(false), saveBills)}
-            </>
-          ) : (
-            <Text style={styles.work}>{formatRM(bills)}</Text>
-          )}
-          <Text style={styles.muted}>
-            {t.billsNote} ({formatRM(bills / 30)} {t.perDay})
-          </Text>
-        </View>
+
+              {editingBills ? (
+                <>
+                  <View style={styles.inputBox}>
+                    <Text style={styles.prefix}>RM</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={billsText}
+                      onChangeText={(value) => {
+                        setBillsText(value.replace(/[^0-9.]/g, ''));
+                        setBillsError('');
+                      }}
+                      keyboardType="decimal-pad"
+                      autoFocus
+                    />
+                  </View>
+                  {billsError !== '' && <Text style={styles.error}>{billsError}</Text>}
+                  {editButtons(() => setEditingBills(false), saveBills)}
+                </>
+              ) : (
+                <Text style={styles.work}>{formatRM(bills)}</Text>
+              )}
+              <Text style={styles.muted}>
+                {t.billsNote} ({formatRM(bills / 30)} {t.perDay})
+              </Text>
+            </View>
+          </>
+        )}
 
         {menu.map(([label, action]) => (
           <Pressable key={label} style={styles.menu} onPress={action}>
@@ -317,7 +348,7 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
           </Pressable>
         ))}
 
-        <Pressable style={styles.menu} onPress={onLogout}>
+        <Pressable style={styles.menu} onPress={confirmLogout} accessibilityRole="button">
           <Text style={styles.menuText}>{t.logout}</Text>
         </Pressable>
       </ScrollView>

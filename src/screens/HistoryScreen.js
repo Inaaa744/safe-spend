@@ -4,6 +4,7 @@ import { Text, TextInput } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import BottomTabs from '../components/BottomTabs';
 import SourceIcon from '../components/SourceIcon';
+import LoadError from '../components/LoadError';
 import { getTransactions, deleteTransaction } from '../logic/storage';
 import { formatRM } from '../logic/calculations';
 import { useTextScale } from '../textSize';
@@ -21,6 +22,8 @@ const content = {
     deleteTitle: 'Delete this entry?',
     cancel: 'Cancel',
     delete: 'Delete',
+    deleteFailed: "Couldn't delete this entry",
+    tryAgain: 'Check your internet and try again.',
     tags: { work: 'WORK', personal: 'PERSONAL', income: 'INCOME' },
   },
   BM: {
@@ -33,6 +36,8 @@ const content = {
     deleteTitle: 'Padam catatan ini?',
     cancel: 'Batal',
     delete: 'Padam',
+    deleteFailed: 'Tidak dapat memadam catatan ini',
+    tryAgain: 'Semak sambungan internet anda dan cuba lagi.',
     tags: { work: 'KERJA', personal: 'PERIBADI', income: 'PENDAPATAN' },
   },
 };
@@ -43,8 +48,18 @@ export default function HistoryScreen({ language, onTab }) {
   const [entries, setEntries] = useState(null); // null = still loading
   const [filter, setFilter] = useState(0);
   const [query, setQuery] = useState('');
+  const [failed, setFailed] = useState(false); // true when the list could not be loaded
 
-  const load = () => getTransactions().then(setEntries);
+  const load = () =>
+    getTransactions()
+      .then((list) => {
+        setEntries(list);
+        setFailed(false);
+      })
+      .catch((error) => {
+        console.log('History load error:', error);
+        setFailed(true);
+      });
 
   // Runs every time History is opened
   useEffect(() => {
@@ -71,7 +86,13 @@ export default function HistoryScreen({ language, onTab }) {
         text: t.delete,
         style: 'destructive',
         onPress: async () => {
-          await deleteTransaction(entry.id);
+          try {
+            await deleteTransaction(entry.id);
+          } catch (error) {
+            console.log('deleteTransaction error:', error);
+            Alert.alert(t.deleteFailed, t.tryAgain, [{ text: 'OK' }], { cancelable: true });
+            return;
+          }
           load();
         },
       },
@@ -104,7 +125,8 @@ export default function HistoryScreen({ language, onTab }) {
           ))}
         </View>
 
-        {entries !== null && shown.length === 0 && (
+        {failed && <LoadError language={language} onRetry={load} />}
+        {!failed && entries !== null && shown.length === 0 && (
           <Text style={[styles.muted, styles.empty]}>{t.empty}</Text>
         )}
         {shown.length > 0 && <Text style={[styles.muted, styles.hint]}>{t.hint}</Text>}
