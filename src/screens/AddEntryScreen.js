@@ -1,8 +1,24 @@
 import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '../components/ScaledText';
-import { colors, fontSizes } from '../theme';
+import Screen from '../components/Screen';
+import ScreenHeader from '../components/ScreenHeader';
+import Button from '../components/Button';
+import Chip from '../components/Chip';
+import Segmented from '../components/Segmented';
+import FieldError from '../components/FieldError';
 import Keypad from '../components/Keypad';
+import {
+  colors,
+  fontSizes,
+  fontWeights,
+  kinds,
+  radius,
+  spacing,
+  touch,
+  type,
+} from '../theme';
 import { addTransaction, getTransactions } from '../logic/storage';
 import { validateEntry } from '../logic/validation';
 import { formatRM } from '../logic/calculations';
@@ -10,8 +26,8 @@ import { INCOME_SOURCES, EXPENSE_CATEGORIES, categoryLabel } from '../categories
 
 const content = {
   EN: {
-    income: '+ Income',
-    expense: '- Expense',
+    income: 'Income',
+    expense: 'Expense',
     amountEarned: 'Amount earned',
     amountSpent: 'Amount spent',
     same: 'Same as last time:',
@@ -33,8 +49,8 @@ const content = {
     pleaseAdd: (list) => `Please add ${list} before saving.`,
   },
   BM: {
-    income: '+ Pendapatan',
-    expense: '- Belanja',
+    income: 'Pendapatan',
+    expense: 'Belanja',
     amountEarned: 'Jumlah diterima',
     amountSpent: 'Jumlah dibelanjakan',
     same: 'Sama seperti kali lepas:',
@@ -139,50 +155,39 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
 
   // keys: category keys from categories.js
   const chips = (keys, selected, setSelected) => (
-    <View style={styles.chips}>
+    <View style={styles.chips} accessibilityRole="radiogroup">
       {keys.map((key, index) => (
-        <Pressable
+        <Chip
           key={key}
+          label={categoryLabel(key, language)}
+          selected={selected === index}
           onPress={() => setSelected(index)}
-          style={[styles.chip, selected === index && styles.primaryFill]}
-        >
-          <Text style={[styles.chipText, selected === index && styles.onPrimary]}>
-            {selected === index ? '✓ ' : ''}
-            {categoryLabel(key, language)}
-          </Text>
-        </Pressable>
+        />
       ))}
     </View>
   );
 
   return (
-    <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <View style={styles.header}>
-          <Pressable onPress={onBack} style={styles.back}>
-            <Text style={styles.backText}>‹</Text>
-          </Pressable>
-          <Text style={styles.headerText}>{isIncome ? t.title[0] : t.title[1]}</Text>
-          <View style={styles.back} />
-        </View>
+    <Screen>
+      <ScreenHeader
+        language={language}
+        title={isIncome ? t.title[0] : t.title[1]}
+        onBack={onBack}
+      />
 
-        <View style={styles.toggle}>
-          <Pressable
-            style={[styles.toggleItem, isIncome && styles.primaryFill]}
-            onPress={() => changeType('income')}
-          >
-            <Text style={[styles.toggleText, isIncome && styles.onPrimary]}>{t.income}</Text>
-          </Pressable>
-          <Pressable
-            style={[styles.toggleItem, !isIncome && styles.primaryFill]}
-            onPress={() => changeType('expense')}
-          >
-            <Text style={[styles.toggleText, !isIncome && styles.onPrimary]}>{t.expense}</Text>
-          </Pressable>
-        </View>
+      {/* Amount and choices scroll; the keypad and Save stay on screen */}
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
+        <Segmented
+          options={[
+            { key: 'income', label: t.income, icon: 'add-circle-outline' },
+            { key: 'expense', label: t.expense, icon: 'remove-circle-outline' },
+          ]}
+          value={type}
+          onChange={changeType}
+        />
 
         <Text style={styles.center}>{isIncome ? t.amountEarned : t.amountSpent}</Text>
-        <Text style={styles.amount}>
+        <Text style={styles.amount} accessibilityLiveRegion="polite">
           <Text style={styles.rm}>RM </Text>
           {/* Grey until the user types, so it reads as empty */}
           {amount === '' ? <Text style={styles.placeholder}>0.00</Text> : amount}
@@ -191,9 +196,14 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
         {isIncome ? (
           <>
             {lastIncome && (
-              <Pressable style={styles.same} onPress={fillLastIncome}>
+              <Pressable
+                style={({ pressed }) => [styles.same, pressed && styles.samePressed]}
+                onPress={fillLastIncome}
+                accessibilityRole="button"
+              >
+                <Ionicons name="refresh" size={16} color={colors.primary} />
                 <Text style={styles.sameText}>
-                  ↻ {t.same} {formatRM(lastIncome.amount)} ({lastSource})
+                  {t.same} {formatRM(lastIncome.amount)} ({lastSource})
                 </Text>
               </Pressable>
             )}
@@ -203,101 +213,108 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
         ) : (
           <>
             <Text style={styles.label}>{t.forWhat}</Text>
-            <View style={styles.kindRow}>
+            <View style={styles.kindRow} accessibilityRole="radiogroup">
               {[
                 ['work', t.work],
                 ['personal', t.personal],
-              ].map(([key, label]) => (
-                <Pressable
-                  key={key}
-                  style={[styles.kind, kind === key && styles.primaryFill]}
-                  onPress={() => setKind(key)}
-                >
-                  <Text style={[styles.toggleText, kind === key && styles.onPrimary]}>
-                    {label}
-                  </Text>
-                </Pressable>
-              ))}
+              ].map(([key, label]) => {
+                const selected = kind === key;
+                const look = kinds[key];
+                return (
+                  <Pressable
+                    key={key}
+                    style={[
+                      styles.kind,
+                      selected && { backgroundColor: look.background, borderColor: look.text },
+                    ]}
+                    onPress={() => setKind(key)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected, checked: selected }}
+                  >
+                    <Ionicons
+                      name={selected ? 'checkmark-circle' : look.icon + '-outline'}
+                      size={20}
+                      color={selected ? look.text : colors.textMuted}
+                    />
+                    <Text style={[styles.kindText, selected && { color: look.text }]}>{label}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
             <Text style={styles.help}>{t.hint}</Text>
             <Text style={styles.label}>{t.category}</Text>
             {chips(EXPENSE_CATEGORIES, category, setCategory)}
           </>
         )}
-
-        <View style={styles.keypad}>
-          <Keypad value={amount} onChange={changeAmount} />
-        </View>
       </ScrollView>
 
       <View style={styles.footer}>
-        {error !== '' && <Text style={styles.error}>{error}</Text>}
-        <Pressable style={[styles.save, saving && styles.disabled]} onPress={save} disabled={saving}>
-          <Text style={styles.saveText}>{isIncome ? t.saveIncome : t.saveExpense}</Text>
-        </Pressable>
+        <Keypad value={amount} onChange={changeAmount} language={language} />
+        <FieldError message={error} center style={styles.error} />
+        <Button
+          title={isIncome ? t.saveIncome : t.saveExpense}
+          icon="checkmark"
+          onPress={save}
+          disabled={saving}
+          style={styles.save}
+        />
       </View>
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  container: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 12 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  back: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
-  backText: { fontSize: 32, color: colors.text },
-  headerText: { flexShrink: 1, textAlign: 'center', fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
-  toggle: {
-    flexDirection: 'row',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    overflow: 'hidden',
-    marginTop: 8,
+  scroll: { flex: 1 },
+  container: { paddingHorizontal: spacing.screen, paddingTop: spacing.xs, paddingBottom: spacing.lg },
+  center: { ...type.muted, textAlign: 'center', marginTop: spacing.lg },
+  amount: {
+    textAlign: 'center',
+    fontSize: fontSizes.display,
+    fontWeight: fontWeights.bold,
+    color: colors.text,
   },
-  toggleItem: { flex: 1, paddingVertical: 12, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
-  toggleText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text, textAlign: 'center' },
-  primaryFill: { backgroundColor: colors.primary, borderColor: colors.primary },
-  onPrimary: { color: colors.onPrimary },
-  center: { textAlign: 'center', color: colors.textMuted, marginTop: 16 },
-  amount: { textAlign: 'center', fontSize: 44, fontWeight: 'bold', color: colors.text },
-  rm: { fontSize: 20, color: colors.textMuted },
-  placeholder: { color: colors.textMuted, opacity: 0.6 },
+  rm: { fontSize: fontSizes.xl, color: colors.textMuted },
+  placeholder: { color: colors.textMuted },
   same: {
+    flexDirection: 'row',
+    alignItems: 'center',
     alignSelf: 'center',
+    gap: spacing.xs + 2,
+    minHeight: touch.min,
     backgroundColor: colors.card,
-    borderRadius: 20,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    marginTop: 8,
+    borderRadius: radius.pill,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    marginTop: spacing.sm,
   },
-  sameText: { fontSize: fontSizes.small, color: colors.text, textAlign: 'center' },
-  label: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text, marginTop: 16, marginBottom: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 20,
-    paddingVertical: 9,
-    paddingHorizontal: 14,
-  },
-  chipText: { fontSize: fontSizes.small, color: colors.text },
-  kindRow: { flexDirection: 'row', gap: 10 },
+  samePressed: { backgroundColor: colors.primarySoft },
+  sameText: { flexShrink: 1, fontSize: fontSizes.sm, color: colors.text, textAlign: 'center' },
+  label: { ...type.body, fontWeight: fontWeights.semibold, marginTop: spacing.lg, marginBottom: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  kindRow: { flexDirection: 'row', gap: spacing.md },
   kind: {
     flex: 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 6,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: spacing.sm,
+    minHeight: touch.button,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
   },
-  help: { fontSize: fontSizes.small, color: colors.textMuted, marginTop: 6 },
-  keypad: { marginTop: 18 },
-  footer: { paddingHorizontal: 20, paddingBottom: 28, paddingTop: 8, backgroundColor: colors.background },
-  save: { backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 15, alignItems: 'center' },
-  disabled: { opacity: 0.4 },
-  error: { fontSize: fontSizes.small, color: colors.danger, textAlign: 'center', marginBottom: 8 },
-  saveText: { fontSize: fontSizes.body, fontWeight: '600', color: colors.onPrimary, textAlign: 'center' },
+  kindText: { flexShrink: 1, fontSize: fontSizes.md, fontWeight: fontWeights.semibold, color: colors.text },
+  help: { ...type.muted, marginTop: spacing.xs + 2 },
+  footer: {
+    paddingHorizontal: spacing.screen,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
+    backgroundColor: colors.background,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  error: { marginTop: spacing.sm },
+  save: { marginTop: spacing.md },
 });

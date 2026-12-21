@@ -1,6 +1,7 @@
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, Pressable, Platform, StyleSheet } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from './ScaledText';
-import { colors } from '../theme';
+import { colors, fontSizes, fontWeights, radius, spacing, touch } from '../theme';
 
 const rows = [
   ['1', '2', '3'],
@@ -9,7 +10,12 @@ const rows = [
   ['.', '0', 'del'],
 ];
 
-export default function Keypad({ value, onChange }) {
+const labels = {
+  EN: { del: 'Delete', '.': 'Decimal point' },
+  BM: { del: 'Padam', '.': 'Titik perpuluhan' },
+};
+
+export default function Keypad({ value, onChange, language = 'EN' }) {
   const press = (key) => {
     if (key === 'del') return onChange(value.slice(0, -1));
     if (value.length >= 8) return;
@@ -23,14 +29,32 @@ export default function Keypad({ value, onChange }) {
     onChange(value + key);
   };
 
+  const names = labels[language] || labels.EN;
+
   return (
     <View style={styles.pad}>
       {rows.map((row) => (
         <View key={row.join('')} style={styles.row}>
           {row.map((key) => (
-            <Pressable key={key} style={styles.key} onPress={() => press(key)}>
-              <Text style={styles.keyText}>{key === 'del' ? '⌫' : key}</Text>
-            </Pressable>
+            <View key={key} style={styles.keyWrap}>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.key,
+                  key === 'del' && styles.keyDel,
+                  pressed && Platform.OS !== 'android' && styles.pressed,
+                ]}
+                android_ripple={{ color: colors.primarySoft }}
+                onPress={() => press(key)}
+                accessibilityRole="button"
+                accessibilityLabel={names[key] || key}
+              >
+                {key === 'del' ? (
+                  <Ionicons name="backspace-outline" size={26} color={colors.text} />
+                ) : (
+                  <Text style={styles.keyText}>{key}</Text>
+                )}
+              </Pressable>
+            </View>
           ))}
         </View>
       ))}
@@ -39,14 +63,19 @@ export default function Keypad({ value, onChange }) {
 }
 
 const styles = StyleSheet.create({
-  pad: { gap: 8 },
-  row: { flexDirection: 'row', gap: 8 },
+  pad: { gap: spacing.sm },
+  row: { flexDirection: 'row', gap: spacing.sm },
+  // Clips the Android ripple to the rounded key
+  keyWrap: { flex: 1, borderRadius: radius.md, overflow: 'hidden' },
   key: {
-    flex: 1,
+    minHeight: touch.button,
     backgroundColor: colors.card,
-    borderRadius: 10,
-    paddingVertical: 14,
+    borderRadius: radius.md,
     alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.xs,
   },
-  keyText: { fontSize: 22, color: colors.text, fontWeight: '600' },
+  keyDel: { backgroundColor: colors.surfaceMuted },
+  pressed: { backgroundColor: colors.primarySoft },
+  keyText: { fontSize: fontSizes.xl, color: colors.text, fontWeight: fontWeights.semibold },
 });

@@ -116,6 +116,30 @@ export const type = {
   error: { fontSize: fontSizes.sm, color: colors.danger },
 };
 
+// Shared building blocks, so every card and input looks the same
+export const card = {
+  backgroundColor: colors.card,
+  borderRadius: radius.lg,
+  borderWidth: 1,
+  borderColor: colors.cardBorder,
+  padding: spacing.lg,
+};
+
+export const input = {
+  box: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 52,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.md,
+    backgroundColor: colors.background,
+    paddingHorizontal: spacing.md,
+  },
+  text: { flex: 1, paddingVertical: spacing.md, fontSize: fontSizes.md, color: colors.text },
+  error: { borderColor: colors.danger },
+};
+
 // Soft shadow for raised cards and the tab bar
 export const shadow = {
   shadowColor: '#1A1F14',

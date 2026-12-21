@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text, TextInput } from '../components/ScaledText';
-import { colors, fontSizes, kinds } from '../theme';
+import Screen from '../components/Screen';
+import Segmented from '../components/Segmented';
+import Tag from '../components/Tag';
 import BottomTabs from '../components/BottomTabs';
 import SourceIcon from '../components/SourceIcon';
 import LoadError from '../components/LoadError';
+import { colors, fontSizes, fontWeights, kinds, spacing, type, input } from '../theme';
 import { getTransactions, deleteTransaction } from '../logic/storage';
 import { formatRM } from '../logic/calculations';
 import { useTextScale } from '../textSize';
@@ -42,12 +46,8 @@ const content = {
   },
 };
 
-// Blue for work, orange for personal, green for income (anything not
-// marked work counts as personal, the same as calculations.js)
-const tagColor = (entry) => {
-  const k = entry.type === 'income' ? kinds.income : kinds[entry.kind] || kinds.personal;
-  return { color: k.text, backgroundColor: k.background };
-};
+// An icon for each filter, in the same order as content.filters
+const filterIcons = ['list-outline', 'add-circle-outline', 'remove-circle-outline'];
 
 export default function HistoryScreen({ language, onTab }) {
   const t = content[language];
@@ -107,109 +107,103 @@ export default function HistoryScreen({ language, onTab }) {
   };
 
   return (
-    <View style={styles.screen}>
+    <Screen edges={['top']}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>{t.title}</Text>
-        <Text style={styles.muted}>{t.sub}</Text>
+        <Text style={type.screenTitle} accessibilityRole="header">
+          {t.title}
+        </Text>
+        <Text style={styles.sub}>{t.sub}</Text>
 
-        <TextInput
-          style={styles.search}
-          value={query}
-          onChangeText={setQuery}
-          placeholder={'🔍 ' + t.search}
-          placeholderTextColor={colors.textMuted}
-        />
-
-        <View style={styles.chips}>
-          {t.filters.map((label, index) => (
-            <Pressable
-              key={label}
-              onPress={() => setFilter(index)}
-              style={[styles.chip, filter === index && styles.primaryFill]}
-            >
-              <Text style={[styles.chipText, filter === index && styles.onPrimary]}>{label}</Text>
-            </Pressable>
-          ))}
+        <View style={[input.box, styles.search]}>
+          <Ionicons name="search" size={20} color={colors.textMuted} />
+          <TextInput
+            style={[input.text, styles.searchInput]}
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t.search}
+            placeholderTextColor={colors.textMuted}
+            accessibilityLabel={t.search}
+            returnKeyType="search"
+          />
         </View>
+
+        <Segmented
+          style={styles.filters}
+          options={t.filters.map((label, index) => ({
+            key: index,
+            label,
+            icon: filterIcons[index],
+          }))}
+          value={filter}
+          onChange={setFilter}
+        />
 
         {failed && <LoadError language={language} onRetry={load} />}
         {!failed && entries !== null && shown.length === 0 && (
-          <Text style={[styles.muted, styles.empty]}>{t.empty}</Text>
+          <View style={styles.empty}>
+            <Ionicons name="search-outline" size={28} color={colors.textMuted} />
+            <Text style={[type.muted, styles.emptyText]}>{t.empty}</Text>
+          </View>
         )}
-        {shown.length > 0 && <Text style={[styles.muted, styles.hint]}>{t.hint}</Text>}
+        {shown.length > 0 && (
+          <View style={styles.hintRow}>
+            <Ionicons name="hand-left-outline" size={14} color={colors.textMuted} />
+            <Text style={[type.muted, styles.hint]}>{t.hint}</Text>
+          </View>
+        )}
 
-        {shown.map((entry) => (
-          <Pressable key={entry.id} style={styles.entry} onLongPress={() => confirmDelete(entry)}>
-            <SourceIcon name={entry.category} size={36} />
-            <View style={[styles.entryText, { minWidth: 80 * scale }]}>
-              <Text style={styles.entryTitle}>{labelOf(entry)}</Text>
-              <Text style={styles.muted}>{formatDayTime(entry.date, language)}</Text>
-            </View>
-            <Text style={[styles.tag, tagColor(entry)]}>{tagOf(entry)}</Text>
-            <Text style={styles.amount}>
-              {entry.type === 'income' ? '+ ' : '- '}
-              {formatRM(entry.amount)}
-            </Text>
-          </Pressable>
-        ))}
+        {shown.map((entry) => {
+          const isIncome = entry.type === 'income';
+          return (
+            <Pressable
+              key={entry.id}
+              style={({ pressed }) => [styles.entry, pressed && styles.entryPressed]}
+              android_ripple={{ color: colors.primarySoft }}
+              onLongPress={() => confirmDelete(entry)}
+              accessibilityHint={t.hint}
+            >
+              <SourceIcon name={entry.category} size={40} />
+              <View style={[styles.entryText, { minWidth: 80 * scale }]}>
+                <Text style={styles.entryTitle}>{labelOf(entry)}</Text>
+                <Text style={type.muted}>{formatDayTime(entry.date, language)}</Text>
+              </View>
+              <Tag kind={isIncome ? 'income' : entry.kind} label={tagOf(entry)} />
+              <Text style={[styles.amount, isIncome && styles.amountIncome]}>
+                {isIncome ? '+ ' : '- '}
+                {formatRM(entry.amount)}
+              </Text>
+            </Pressable>
+          );
+        })}
       </ScrollView>
 
       <BottomTabs language={language} active="history" onChange={onTab} />
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  container: { paddingHorizontal: 20, paddingTop: 60, paddingBottom: 20 },
-  title: { fontSize: 24, fontWeight: 'bold', color: colors.text },
-  muted: { fontSize: fontSizes.small, color: colors.textMuted, marginTop: 2 },
-  search: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: fontSizes.body,
-    color: colors.text,
-    marginTop: 16,
-  },
-  chips: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  chip: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 20,
-    paddingVertical: 9,
-    paddingHorizontal: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chipText: { fontSize: fontSizes.small, fontWeight: '600', color: colors.text, textAlign: 'center' },
-  primaryFill: { backgroundColor: colors.primary, borderColor: colors.primary },
-  onPrimary: { color: colors.onPrimary },
-  empty: { textAlign: 'center', marginTop: 30 },
-  hint: { marginTop: 12 },
+  container: { paddingHorizontal: spacing.screen, paddingTop: spacing.lg, paddingBottom: spacing.xxl },
+  sub: { ...type.muted, marginTop: spacing.xxs },
+  search: { marginTop: spacing.lg, gap: spacing.sm },
+  searchInput: { paddingVertical: spacing.sm },
+  filters: { marginTop: spacing.md },
+  empty: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xxxl },
+  emptyText: { textAlign: 'center' },
+  hintRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2, marginTop: spacing.md },
+  hint: { flexShrink: 1 },
   entry: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
+    paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
-    gap: 10,
+    gap: spacing.md,
     flexWrap: 'wrap',
   },
+  entryPressed: { backgroundColor: colors.card },
   entryText: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
-  entryTitle: { fontSize: fontSizes.body, fontWeight: '600', color: colors.text },
-  tag: {
-    fontSize: fontSizes.xs,
-    fontWeight: '700',
-    color: colors.primary,
-    backgroundColor: colors.card,
-    paddingVertical: 3,
-    paddingHorizontal: 6,
-    borderRadius: 6,
-    overflow: 'hidden',
-  },
-  amount: { fontSize: fontSizes.body, fontWeight: '700', color: colors.text, marginLeft: 'auto' },
+  entryTitle: { fontSize: fontSizes.md, fontWeight: fontWeights.semibold, color: colors.text },
+  amount: { fontSize: fontSizes.md, fontWeight: fontWeights.bold, color: colors.text, marginLeft: 'auto' },
+  amountIncome: { color: kinds.income.text },
 });
