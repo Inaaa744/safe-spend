@@ -167,7 +167,7 @@ export default function HomeScreen({
   if (budget > 0) percent = Math.min(100, Math.round((spent / budget) * 100));
   // Before the first income of the day, Safe to Spend is only bills and
   // spending, so it is not a warning yet: show a neutral grey hint instead
-  const noIncome = !entries.some((entry) => entry.type === 'income');
+  const noIncome = !(summary && summary.hasIncome);
   const status = summary && (noIncome ? 'noIncome' : summary.status);
   const show = (value) => (hidden ? HIDDEN : money(value));
   const look = status ? statusColors[status] : statusColors.noIncome;
@@ -233,7 +233,12 @@ export default function HomeScreen({
                   </View>
                 </Pressable>
               ) : (
-                <Amount value={summary.safeToSpend} style={styles.big} iconSize={24} />
+                <Amount
+                  value={summary.safeToSpend}
+                  style={styles.big}
+                  iconSize={24}
+                  neutral={noIncome}
+                />
               )}
 
               <View style={[styles.status, { backgroundColor: look.background }]}>

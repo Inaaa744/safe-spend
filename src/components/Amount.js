@@ -13,9 +13,11 @@ const money = (value) => (value < 0 ? '- ' + formatRM(-value) : formatRM(value))
 
 // style: the text style; its top/bottom margins move to the row, so the
 // icon stays level with the text
-export default function Amount({ value, style, iconSize = 16 }) {
+// neutral: show a negative amount in the normal colour with no icon (for
+// Safe to Spend before today's first income, when it is not a warning yet)
+export default function Amount({ value, style, iconSize = 16, neutral = false }) {
   const scale = useTextScale();
-  if (!(value < 0)) return <Text style={style}>{money(value)}</Text>;
+  if (neutral || !(value < 0)) return <Text style={style}>{money(value)}</Text>;
 
   const { marginTop, marginBottom, ...textStyle } = StyleSheet.flatten(style) || {};
   return (

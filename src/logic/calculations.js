@@ -50,6 +50,9 @@ export function getTodaySummary(transactions, monthlyBills) {
     keptFromWork,
     personalBudget,
     safeToSpend,
+    // false before today's first income: Safe to Spend is then only bills
+    // and spending, so screens show it neutral instead of as a warning
+    hasIncome: today.some((t) => t.type === 'income'),
     status, // 'onTrack' | 'runningLow' | 'overBudget'
   };
 }

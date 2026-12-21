@@ -80,6 +80,7 @@ export default function OverviewScreen({ language, onTab, onSplit }) {
   const t = content[language];
   const [totals, setTotals] = useState(getTotals([]));
   const [safe, setSafe] = useState(0);
+  const [hasIncome, setHasIncome] = useState(false); // any income recorded today
   const [failed, setFailed] = useState(false); // true when the data could not be loaded
 
   const load = () =>
@@ -87,6 +88,7 @@ export default function OverviewScreen({ language, onTab, onSplit }) {
       .then(([list, summary]) => {
         setTotals(getTotals(list));
         setSafe(summary.safeToSpend);
+        setHasIncome(summary.hasIncome);
         setFailed(false);
       })
       .catch((error) => {
@@ -144,8 +146,9 @@ export default function OverviewScreen({ language, onTab, onSplit }) {
               <View style={styles.box}>
                 <Text style={type.caps}>{t.safe}</Text>
                 <Text style={styles.period}>{t.today}</Text>
-                {/* Red with a warning icon below zero, the same as Home */}
-                <Amount value={safe} style={styles.value} />
+                {/* Red with a warning icon below zero, the same as Home; neutral
+                    before today's first income, matching Home's grey hint */}
+                <Amount value={safe} style={styles.value} neutral={!hasIncome} />
               </View>
             </View>
 
