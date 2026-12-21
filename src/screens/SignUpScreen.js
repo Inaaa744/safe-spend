@@ -4,8 +4,8 @@ import { Text, TextInput } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import { saveSettings } from '../logic/storage';
 import { signUpWithPhone, authErrorType } from '../logic/firebase';
-import { validatePhone, validatePin } from '../logic/validation';
-import { JOBS } from '../jobs';
+import { validatePhone, validatePin, validateBills } from '../logic/validation';
+import { JOB_KEYS, jobName } from '../jobs';
 
 const content = {
   EN: {
@@ -27,6 +27,7 @@ const content = {
     login: 'Log in',
     phoneError: 'Enter a phone number with 9 or 10 digits.',
     pinError: 'Your PIN must be exactly 6 numbers.',
+    billsError: 'Enter an amount like 600 or 600.50 (up to RM 100,000), or leave it empty.',
     fixErrors: 'Please fix the items marked in red.',
     saveFailed: 'Could not create your account. Please try again.',
     exists: 'This phone number already has an account. Please log in.',
@@ -41,17 +42,18 @@ const content = {
     phone: 'Nombor telefon',
     pin: 'Buat PIN 6 digit',
     show: 'Papar',
-    hide: 'Sorok',
+    hide: 'Sembunyi',
     work: 'Apa kerja anda?',
     bills: 'Bil wajib bulanan (RM), pilihan',
     billsPlaceholder: 'cth. 600',
-    billsHelp: 'Safe Spend simpan sikit setiap hari untuk bil ini. Boleh tambah kemudian.',
-    lock: '🔒 Hidupkan kunci app dengan PIN',
+    billsHelp: 'Safe Spend simpan sedikit setiap hari untuk bil ini. Boleh tambah kemudian.',
+    lock: '🔒 Hidupkan kunci aplikasi dengan PIN',
     create: 'Buat akaun',
     have: 'Sudah ada akaun? ',
     login: 'Log masuk',
     phoneError: 'Masukkan nombor telefon 9 atau 10 digit.',
     pinError: 'PIN mesti tepat 6 nombor.',
+    billsError: 'Masukkan jumlah seperti 600 atau 600.50 (sehingga RM 100,000), atau biarkan kosong.',
     fixErrors: 'Sila betulkan ruangan bertanda merah.',
     saveFailed: 'Tidak dapat buat akaun. Sila cuba lagi.',
     exists: 'Nombor telefon ini sudah ada akaun. Sila log masuk.',
@@ -65,7 +67,7 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [showPin, setShowPin] = useState(false);
-  const [job, setJob] = useState(null);
+  const [job, setJob] = useState(''); // a key from jobs.js, '' = not picked
   const [bills, setBills] = useState('');
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -75,10 +77,12 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
   const createAccount = async () => {
     if (saving) return;
 
-    // Check phone and PIN first
+    // Check phone, PIN and bills first (bills may be left empty)
     const found = {};
+    const billsText = bills.trim();
     if (!validatePhone(phone)) found.phone = t.phoneError;
     if (!validatePin(pin)) found.pin = t.pinError;
+    if (billsText !== '' && !validateBills(billsText)) found.bills = t.billsError;
     if (Object.keys(found).length > 0) {
       setErrors(found);
       return;
@@ -92,8 +96,8 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
       await saveSettings({
         name: name.trim(),
         phone,
-        job: job === null ? '' : JOBS[language][job],
-        monthlyBills: Number(bills) || 0,
+        job, // saved as a key, shown in the language on screen
+        monthlyBills: billsText === '' ? 0 : Number(billsText),
         language: language.toLowerCase(),
       });
     } catch (e) {
@@ -173,26 +177,33 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
 
       <Text style={styles.label}>{t.work}</Text>
       <View style={styles.chips}>
-        {JOBS[language].map((item, index) => (
+        {JOB_KEYS.map((key) => (
           <Pressable
-            key={item}
-            onPress={() => setJob(index)}
-            style={[styles.chip, job === index && styles.primaryFill]}
+            key={key}
+            onPress={() => setJob(key)}
+            style={[styles.chip, job === key && styles.primaryFill]}
           >
-            <Text style={[styles.chipText, job === index && styles.onPrimary]}>{item}</Text>
+            <Text style={[styles.chipText, job === key && styles.onPrimary]}>
+              {jobName(key, language)}
+            </Text>
           </Pressable>
         ))}
       </View>
 
       <Text style={styles.label}>{t.bills}</Text>
       <TextInput
-        style={[styles.inputBox, styles.input]}
+        style={[styles.inputBox, styles.input, errors.bills && styles.inputError]}
         value={bills}
-        onChangeText={(value) => setBills(digitsOnly(value))}
+        onChangeText={(value) => {
+          // Numbers and a decimal point, the same as Profile
+          setBills(value.replace(/[^0-9.]/g, ''));
+          setErrors({ ...errors, bills: undefined });
+        }}
         placeholder={t.billsPlaceholder}
         placeholderTextColor={colors.textMuted}
-        keyboardType="number-pad"
+        keyboardType="decimal-pad"
       />
+      {errors.bills && <Text style={styles.error}>{errors.bills}</Text>}
       <Text style={styles.help}>{t.billsHelp}</Text>
 
       {/* Hidden for now – Future Work: app lock with PIN (needs an appLock state and Switch)
@@ -202,7 +213,7 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
       </View>
       */}
 
-      {(errors.phone || errors.pin) && (
+      {(errors.phone || errors.pin || errors.bills) && (
         <Text style={[styles.error, styles.formError]}>{t.fixErrors}</Text>
       )}
       {errors.form && <Text style={[styles.error, styles.formError]}>{errors.form}</Text>}

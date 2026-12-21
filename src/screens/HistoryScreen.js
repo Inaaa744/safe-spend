@@ -4,10 +4,12 @@ import { Text, TextInput } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import BottomTabs from '../components/BottomTabs';
 import SourceIcon from '../components/SourceIcon';
+import LoadError from '../components/LoadError';
 import { getTransactions, deleteTransaction } from '../logic/storage';
 import { formatRM } from '../logic/calculations';
 import { useTextScale } from '../textSize';
 import { formatDayTime } from '../utils/dates';
+import { categoryLabel } from '../categories';
 
 const content = {
   EN: {
@@ -20,6 +22,8 @@ const content = {
     deleteTitle: 'Delete this entry?',
     cancel: 'Cancel',
     delete: 'Delete',
+    deleteFailed: "Couldn't delete this entry",
+    tryAgain: 'Check your internet and try again.',
     tags: { work: 'WORK', personal: 'PERSONAL', income: 'INCOME' },
   },
   BM: {
@@ -32,6 +36,8 @@ const content = {
     deleteTitle: 'Padam catatan ini?',
     cancel: 'Batal',
     delete: 'Padam',
+    deleteFailed: 'Tidak dapat memadam catatan ini',
+    tryAgain: 'Semak sambungan internet anda dan cuba lagi.',
     tags: { work: 'KERJA', personal: 'PERIBADI', income: 'PENDAPATAN' },
   },
 };
@@ -42,8 +48,18 @@ export default function HistoryScreen({ language, onTab }) {
   const [entries, setEntries] = useState(null); // null = still loading
   const [filter, setFilter] = useState(0);
   const [query, setQuery] = useState('');
+  const [failed, setFailed] = useState(false); // true when the list could not be loaded
 
-  const load = () => getTransactions().then(setEntries);
+  const load = () =>
+    getTransactions()
+      .then((list) => {
+        setEntries(list);
+        setFailed(false);
+      })
+      .catch((error) => {
+        console.log('History load error:', error);
+        setFailed(true);
+      });
 
   // Runs every time History is opened
   useEffect(() => {
@@ -51,24 +67,32 @@ export default function HistoryScreen({ language, onTab }) {
   }, []);
 
   const tagOf = (entry) => (entry.type === 'income' ? t.tags.income : t.tags[entry.kind]);
+  const labelOf = (entry) => categoryLabel(entry.category, language);
 
-  // Filter chips + search (matches the category or the tag, e.g. "fuel" or "work")
+  // Filter chips + search (matches the category or the tag as shown on
+  // screen, e.g. "fuel" or "work" in EN, "minyak" or "kerja" in BM)
   const search = query.trim().toLowerCase();
   const shown = (entries || []).filter((entry) => {
     if (filter === 1 && entry.type !== 'income') return false;
     if (filter === 2 && entry.type !== 'expense') return false;
-    const text = (entry.category + ' ' + tagOf(entry)).toLowerCase();
+    const text = (labelOf(entry) + ' ' + tagOf(entry)).toLowerCase();
     return text.includes(search);
   });
 
   const confirmDelete = (entry) => {
-    Alert.alert(t.deleteTitle, `${entry.category} · ${formatRM(entry.amount)}`, [
+    Alert.alert(t.deleteTitle, `${labelOf(entry)} · ${formatRM(entry.amount)}`, [
       { text: t.cancel, style: 'cancel' },
       {
         text: t.delete,
         style: 'destructive',
         onPress: async () => {
-          await deleteTransaction(entry.id);
+          try {
+            await deleteTransaction(entry.id);
+          } catch (error) {
+            console.log('deleteTransaction error:', error);
+            Alert.alert(t.deleteFailed, t.tryAgain, [{ text: 'OK' }], { cancelable: true });
+            return;
+          }
           load();
         },
       },
@@ -101,7 +125,8 @@ export default function HistoryScreen({ language, onTab }) {
           ))}
         </View>
 
-        {entries !== null && shown.length === 0 && (
+        {failed && <LoadError language={language} onRetry={load} />}
+        {!failed && entries !== null && shown.length === 0 && (
           <Text style={[styles.muted, styles.empty]}>{t.empty}</Text>
         )}
         {shown.length > 0 && <Text style={[styles.muted, styles.hint]}>{t.hint}</Text>}
@@ -110,7 +135,7 @@ export default function HistoryScreen({ language, onTab }) {
           <Pressable key={entry.id} style={styles.entry} onLongPress={() => confirmDelete(entry)}>
             <SourceIcon name={entry.category} size={36} />
             <View style={[styles.entryText, { minWidth: 80 * scale }]}>
-              <Text style={styles.entryTitle}>{entry.category}</Text>
+              <Text style={styles.entryTitle}>{labelOf(entry)}</Text>
               <Text style={styles.muted}>{formatDayTime(entry.date, language)}</Text>
             </View>
             <Text style={styles.tag}>{tagOf(entry)}</Text>

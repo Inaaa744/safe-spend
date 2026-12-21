@@ -4,10 +4,12 @@ import { Text } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import BottomTabs from '../components/BottomTabs';
 import SourceIcon from '../components/SourceIcon';
-import { getTransactions, getSettings, getUnreadCount } from '../logic/storage';
+import LoadError from '../components/LoadError';
+import { getTransactions, loadSettings, getUnreadCount } from '../logic/storage';
 import { getSafeToSpend, formatRM } from '../logic/calculations';
 import { useTextScale } from '../textSize';
 import { isToday, formatTime } from '../utils/dates';
+import { categoryLabel } from '../categories';
 
 const content = {
   EN: {
@@ -19,6 +21,7 @@ const content = {
       onTrack: '✓ On track. Spend within this to stay safe.',
       runningLow: '! Running low. Spend carefully today.',
       overBudget: '✕ Over budget. Try not to spend more today.',
+      noIncome: "Add today's income to see what's safe to spend.",
     },
     spentOf: 'spent of',
     planned: 'planned budget',
@@ -57,6 +60,7 @@ const content = {
       onTrack: '✓ Atas landasan. Belanja dalam jumlah ini untuk kekal selamat.',
       runningLow: '! Hampir habis. Belanja dengan berhati-hati hari ini.',
       overBudget: '✕ Melebihi bajet. Cuba jangan belanja lagi hari ini.',
+      noIncome: 'Tambah pendapatan hari ini untuk melihat jumlah selamat dibelanjakan.',
     },
     spentOf: 'dibelanjakan daripada',
     planned: 'bajet dirancang',
@@ -80,7 +84,7 @@ const content = {
       unread === 0
         ? 'Notifikasi, tiada yang belum dibaca'
         : `Notifikasi, ${unread} belum dibaca`,
-    hiddenLabel: 'Jumlah disorok, tekan untuk lihat',
+    hiddenLabel: 'Jumlah disembunyikan, tekan untuk lihat',
     tapToShow: 'Tekan jumlah untuk lihat',
     seeAll: 'Lihat semua',
     empty: 'Belum ada catatan hari ini. Tambah yang pertama di atas.',
@@ -111,17 +115,25 @@ export default function HomeScreen({
   // user leaves Home; Home opens fresh next time, so they are hidden again.
   const [hidden, setHidden] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [failed, setFailed] = useState(false); // true when the data could not be loaded
 
-  // Screens are opened fresh each time in App.js, so this runs every time Home is shown
-  useEffect(() => {
-    Promise.all([getSafeToSpend(), getTransactions(), getSettings()]).then(
-      ([todaySummary, list, settings]) => {
+  const load = () =>
+    Promise.all([getSafeToSpend(), getTransactions(), loadSettings()])
+      .then(([todaySummary, list, settings]) => {
         setSummary(todaySummary);
         setEntries(list.filter((entry) => isToday(entry.date)));
         setName(settings.name || '');
         setHidden(settings.hideAmounts);
-      }
-    );
+        setFailed(false);
+      })
+      .catch((error) => {
+        console.log('Home load error:', error);
+        setFailed(true);
+      });
+
+  // Screens are opened fresh each time in App.js, so this runs every time Home is shown
+  useEffect(() => {
+    load();
   }, []);
 
   // Unread count for the bell. App.js changes notificationsVersion when it
@@ -134,7 +146,11 @@ export default function HomeScreen({
   const budget = summary ? summary.personalBudget : 0;
   let percent = spent > 0 ? 100 : 0;
   if (budget > 0) percent = Math.min(100, Math.round((spent / budget) * 100));
-  const over = summary && summary.status === 'overBudget';
+  // Before the first income of the day, Safe to Spend is only bills and
+  // spending, so it is not a warning yet: show a neutral grey hint instead
+  const noIncome = !entries.some((entry) => entry.type === 'income');
+  const status = summary && (noIncome ? 'noIncome' : summary.status);
+  const over = status === 'overBudget';
   const show = (value) => (hidden ? HIDDEN : money(value));
 
   const showHow = () => {
@@ -169,7 +185,8 @@ export default function HomeScreen({
             {unread > 0 && <View style={styles.dot} />}
           </Pressable>
         </View>
-        {summary && (
+        {failed && <LoadError language={language} onRetry={load} />}
+        {!failed && summary && (
           <>
             <View style={styles.hero}>
               <Text style={styles.smallCaps}>{t.safe}</Text>
@@ -185,11 +202,24 @@ export default function HomeScreen({
               ) : (
                 <Text style={[styles.big, over && styles.danger]}>{money(summary.safeToSpend)}</Text>
               )}
-              <Text style={[styles.status, summary.status !== 'onTrack' && styles.danger]}>
-                {t.status[summary.status]}
+              <Text
+                style={[
+                  styles.status,
+                  status === 'noIncome' && styles.neutral,
+                  (status === 'runningLow' || over) && styles.danger,
+                ]}
+              >
+                {t.status[status]}
               </Text>
               <View style={styles.track}>
-                <View style={[styles.fill, over && styles.fillDanger, { width: percent + '%' }]} />
+                <View
+                  style={[
+                    styles.fill,
+                    status === 'noIncome' && styles.fillNeutral,
+                    over && styles.fillDanger,
+                    { width: percent + '%' },
+                  ]}
+                />
               </View>
               <Text style={styles.muted}>
                 {show(spent)} {t.spentOf} {show(budget)} {t.planned}
@@ -230,7 +260,9 @@ export default function HomeScreen({
           </Pressable>
         </View>
 
-        {summary && entries.length === 0 && <Text style={[styles.muted, styles.empty]}>{t.empty}</Text>}
+        {!failed && summary && entries.length === 0 && (
+          <Text style={[styles.muted, styles.empty]}>{t.empty}</Text>
+        )}
 
         {entries.map((entry) => {
           const isIncome = entry.type === 'income';
@@ -238,7 +270,7 @@ export default function HomeScreen({
             <View key={entry.id} style={styles.entry}>
               <SourceIcon name={entry.category} size={36} />
               <View style={[styles.entryText, { minWidth: 80 * scale }]}>
-                <Text style={styles.entryTitle}>{entry.category}</Text>
+                <Text style={styles.entryTitle}>{categoryLabel(entry.category, language)}</Text>
                 <Text style={styles.muted}>{formatTime(entry.date)}</Text>
               </View>
               <Text style={styles.tag}>{isIncome ? t.tags.income : t.tags[entry.kind]}</Text>
@@ -297,7 +329,9 @@ const styles = StyleSheet.create({
   },
   fill: { height: 10, backgroundColor: colors.primary },
   fillDanger: { backgroundColor: colors.danger },
+  fillNeutral: { backgroundColor: colors.textMuted },
   danger: { color: colors.danger },
+  neutral: { color: colors.textMuted, fontWeight: '400' },
   empty: { textAlign: 'center', marginTop: 16 },
   how: {
     fontSize: fontSizes.small,

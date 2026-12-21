@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
 import { Text } from '../components/ScaledText';
+import LoadError from '../components/LoadError';
 import { colors, fontSizes } from '../theme';
 import { getTransactions, updateTransaction } from '../logic/storage';
 import { getSafeToSpend, formatRM } from '../logic/calculations';
 import { isToday, formatTime } from '../utils/dates';
+import { categoryLabel } from '../categories';
 
 const content = {
   EN: {
@@ -20,6 +22,8 @@ const content = {
     toPersonal: 'Move to Personal',
     toWork: 'Move to Work',
     none: 'Nothing here today.',
+    moveFailed: "Couldn't move this entry",
+    tryAgain: 'Check your internet and try again.',
     note: 'Something in the wrong group? Move it. The expense is kept, and your Safe-to-Spend stays the same because all expenses are counted.',
   },
   BM: {
@@ -35,6 +39,8 @@ const content = {
     toPersonal: 'Pindah ke Peribadi',
     toWork: 'Pindah ke Kerja',
     none: 'Tiada apa-apa hari ini.',
+    moveFailed: 'Tidak dapat memindahkan catatan ini',
+    tryAgain: 'Semak sambungan internet anda dan cuba lagi.',
     note: 'Salah kumpulan? Pindahkan. Belanja kekal direkod, dan jumlah Selamat Dibelanjakan tidak berubah kerana semua belanja dikira.',
   },
 };
@@ -57,15 +63,22 @@ export default function WorkPersonalScreen({ language, onBack }) {
   const [work, setWork] = useState([]);
   const [personal, setPersonal] = useState([]);
   const [moving, setMoving] = useState(false);
+  const [failed, setFailed] = useState(false); // true when the data could not be loaded
 
   // Load today's numbers and today's expenses
   const load = () =>
-    Promise.all([getSafeToSpend(), getTransactions()]).then(([todaySummary, list]) => {
-      const expenses = list.filter((entry) => entry.type === 'expense' && isToday(entry.date));
-      setSummary(todaySummary);
-      setWork(expenses.filter((entry) => entry.kind === 'work'));
-      setPersonal(expenses.filter((entry) => entry.kind !== 'work'));
-    });
+    Promise.all([getSafeToSpend(), getTransactions()])
+      .then(([todaySummary, list]) => {
+        const expenses = list.filter((entry) => entry.type === 'expense' && isToday(entry.date));
+        setSummary(todaySummary);
+        setWork(expenses.filter((entry) => entry.kind === 'work'));
+        setPersonal(expenses.filter((entry) => entry.kind !== 'work'));
+        setFailed(false);
+      })
+      .catch((error) => {
+        console.log('Work vs Personal load error:', error);
+        setFailed(true);
+      });
 
   // Runs every time this screen is opened
   useEffect(() => {
@@ -85,10 +98,14 @@ export default function WorkPersonalScreen({ language, onBack }) {
     setMoving(true);
     try {
       await updateTransaction(item.id, { kind: toPersonal ? 'personal' : 'work' });
-      await load();
-    } finally {
+    } catch (error) {
+      console.log('updateTransaction error:', error);
+      Alert.alert(t.moveFailed, t.tryAgain, [{ text: 'OK' }], { cancelable: true });
       setMoving(false);
+      return;
     }
+    await load(); // shows its own message if it fails
+    setMoving(false);
   };
 
   const list = (items, toPersonal) =>
@@ -98,7 +115,7 @@ export default function WorkPersonalScreen({ language, onBack }) {
       items.map((item) => (
         <View key={item.id} style={styles.item}>
           <View style={styles.itemText}>
-            <Text style={styles.itemTitle}>{item.category}</Text>
+            <Text style={styles.itemTitle}>{categoryLabel(item.category, language)}</Text>
             <Text style={styles.muted}>
               {formatRM(item.amount)} · {formatTime(item.date)}
             </Text>
@@ -124,47 +141,53 @@ export default function WorkPersonalScreen({ language, onBack }) {
         <View style={styles.back} />
       </View>
 
-      <View style={styles.hero}>
-        <Text style={styles.smallCaps}>{t.safeFromWork}</Text>
-        <Text style={styles.big}>{money(summary.keptFromWork)}</Text>
-        <Text style={styles.muted}>
-          {t.earned} {money(earned)} − {t.workCosts.toLowerCase()} {money(workTotal)}
-        </Text>
+      {failed ? (
+        <LoadError language={language} onRetry={load} />
+      ) : (
+        <>
+          <View style={styles.hero}>
+            <Text style={styles.smallCaps}>{t.safeFromWork}</Text>
+            <Text style={styles.big}>{money(summary.keptFromWork)}</Text>
+            <Text style={styles.muted}>
+              {t.earned} {money(earned)} − {t.workCosts.toLowerCase()} {money(workTotal)}
+            </Text>
 
-        <View style={styles.bar}>
-          <View style={[styles.seg, styles.segDark, share(workTotal)]} />
-          <View style={[styles.seg, styles.segMid, share(personalTotal)]} />
-          <View style={[styles.seg, styles.segLight, share(bills)]} />
-          <View style={[styles.seg, styles.segSafe, share(safe)]} />
-        </View>
+            <View style={styles.bar}>
+              <View style={[styles.seg, styles.segDark, share(workTotal)]} />
+              <View style={[styles.seg, styles.segMid, share(personalTotal)]} />
+              <View style={[styles.seg, styles.segLight, share(bills)]} />
+              <View style={[styles.seg, styles.segSafe, share(safe)]} />
+            </View>
 
-        {[
-          [t.workCosts, workTotal, styles.segDark],
-          [t.personal, personalTotal, styles.segMid],
-          [t.bills, bills, styles.segLight],
-          [t.safe, safe, styles.segSafe],
-        ].map(([label, value, swatch]) => (
-          <View key={label} style={styles.legend}>
-            <View style={[styles.dot, swatch]} />
-            <Text style={styles.legendText}>{label}</Text>
-            <Text style={styles.legendValue}>{money(value)}</Text>
+            {[
+              [t.workCosts, workTotal, styles.segDark],
+              [t.personal, personalTotal, styles.segMid],
+              [t.bills, bills, styles.segLight],
+              [t.safe, safe, styles.segSafe],
+            ].map(([label, value, swatch]) => (
+              <View key={label} style={styles.legend}>
+                <View style={[styles.dot, swatch]} />
+                <Text style={styles.legendText}>{label}</Text>
+                <Text style={styles.legendValue}>{money(value)}</Text>
+              </View>
+            ))}
           </View>
-        ))}
-      </View>
 
-      <View style={styles.listHeader}>
-        <Text style={styles.smallCaps}>{t.workList}</Text>
-        <Text style={styles.bold}>{money(workTotal)}</Text>
-      </View>
-      {list(work, true)}
+          <View style={styles.listHeader}>
+            <Text style={styles.smallCaps}>{t.workList}</Text>
+            <Text style={styles.bold}>{money(workTotal)}</Text>
+          </View>
+          {list(work, true)}
 
-      <View style={styles.listHeader}>
-        <Text style={styles.smallCaps}>{t.personalList}</Text>
-        <Text style={styles.bold}>{money(personalTotal)}</Text>
-      </View>
-      {list(personal, false)}
+          <View style={styles.listHeader}>
+            <Text style={styles.smallCaps}>{t.personalList}</Text>
+            <Text style={styles.bold}>{money(personalTotal)}</Text>
+          </View>
+          {list(personal, false)}
 
-      <Text style={[styles.muted, styles.note]}>{t.note}</Text>
+          <Text style={[styles.muted, styles.note]}>{t.note}</Text>
+        </>
+      )}
     </ScrollView>
   );
 }

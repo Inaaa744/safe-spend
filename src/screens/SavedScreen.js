@@ -3,6 +3,7 @@ import { Text } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import { formatRM } from '../logic/calculations';
 import { formatDateTime } from '../utils/dates';
+import { categoryLabel } from '../categories';
 
 const content = {
   EN: {
@@ -49,8 +50,8 @@ export default function SavedScreen({ language, entry, onDashboard, onHistory })
   const rows = [
     [t.type, typeLabel],
     [t.amount, formatRM(entry.amount)],
-    [t.category, entry.category],
-    [t.when, formatDateTime(entry.date)],
+    [t.category, categoryLabel(entry.category, language)],
+    [t.when, formatDateTime(entry.date, language)],
   ];
 
   return (

@@ -1,6 +1,14 @@
 // dates.js — helpers for showing dates on screen (display only, no money logic)
 
-const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const months = {
+  EN: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  BM: ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'],
+};
+
+// "3 Dec" / "3 Dis"
+function dayMonth(date, language) {
+  return `${date.getDate()} ${(months[language] || months.EN)[date.getMonth()]}`;
+}
 
 const words = {
   EN: { today: 'Today', yesterday: 'Yesterday' },
@@ -37,20 +45,21 @@ export function formatTime(isoDate) {
 }
 
 // "Today · 10:30 am", "Yesterday · 1:40 pm" or "3 Dec · 9:10 am"
+// (BM: "Hari ini · 10:30 am", "Semalam · 1:40 pm" or "3 Dis · 9:10 am")
 export function formatDayTime(isoDate, language) {
   const date = new Date(isoDate);
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
 
-  let day = `${date.getDate()} ${months[date.getMonth()]}`;
+  let day = dayMonth(date, language);
   if (sameDay(date, new Date())) day = words[language].today;
   else if (sameDay(date, yesterday)) day = words[language].yesterday;
 
   return `${day} · ${formatTime(isoDate)}`;
 }
 
-// "7 Dec, 10:30 AM"
-export function formatDateTime(isoDate) {
+// "7 Dec, 10:30 AM" (BM: "7 Dis, 10:30 AM")
+export function formatDateTime(isoDate, language) {
   const date = new Date(isoDate);
-  return `${date.getDate()} ${months[date.getMonth()]}, ${formatTime(isoDate).toUpperCase()}`;
+  return `${dayMonth(date, language)}, ${formatTime(isoDate).toUpperCase()}`;
 }

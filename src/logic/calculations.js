@@ -1,5 +1,5 @@
 // calculations.js — works out the Safe-to-Spend amount
-import { getTransactions, getSettings } from './storage';
+import { getTransactions, loadSettings } from './storage';
 
 export const LOW_LIMIT = 10; // show "Running low" below RM10
 
@@ -54,10 +54,11 @@ export function getTodaySummary(transactions, monthlyBills) {
   };
 }
 
-// Main function for the Home screen: loads data and returns today's summary
+// Main function for the Home screen: loads data and returns today's summary.
+// Throws if the data cannot be loaded, rather than working it out from nothing.
 export async function getSafeToSpend() {
   const transactions = await getTransactions();
-  const settings = await getSettings();
+  const settings = await loadSettings();
   return getTodaySummary(transactions, settings.monthlyBills);
 }
 

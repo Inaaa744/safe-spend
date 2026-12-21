@@ -1,46 +1,53 @@
 // validation.js — checks entries before they are saved (Error Prevention)
+// Returns codes, not text: each screen shows the message in its own language.
 
-// Check the amount the user typed
+// Check the amount the user typed.
+// code: 'amountMissing' | 'decimals' | 'tooLarge' (or '' when ok)
 export function validateAmount(amount) {
   const text = String(amount ?? '').trim();
-  if (text === '') return { ok: false, message: 'Enter an amount above RM 0.00' };
+  if (text === '') return { ok: false, code: 'amountMissing' };
 
   const number = Number(text);
-  if (isNaN(number) || number <= 0) return { ok: false, message: 'Enter an amount above RM 0.00' };
-  if (!/^\d+(\.\d{1,2})?$/.test(text)) return { ok: false, message: 'Use up to 2 decimal places' };
-  if (number > 100000) return { ok: false, message: 'Amount is too large' };
+  if (isNaN(number) || number <= 0) return { ok: false, code: 'amountMissing' };
+  if (!/^\d+(\.\d{1,2})?$/.test(text)) return { ok: false, code: 'decimals' };
+  if (number > 100000) return { ok: false, code: 'tooLarge' };
 
-  return { ok: true, message: '' };
+  return { ok: true, code: '' };
 }
 
 // Check a whole entry before saving
 // entry = { type: 'income' | 'expense', amount, category, kind?: 'work' | 'personal' }
+// errors: { amount?: code from validateAmount, kind?: 'kindMissing', category?: 'categoryMissing' }
+// missing: what still has to be filled in, in screen order: 'amount' | 'kind' | 'category'
 export function validateEntry(entry) {
   const errors = {};
   const missing = [];
 
   const amountCheck = validateAmount(entry.amount);
   if (!amountCheck.ok) {
-    errors.amount = amountCheck.message;
-    missing.push('an amount');
+    errors.amount = amountCheck.code;
+    missing.push('amount');
   }
 
   if (entry.type === 'expense' && entry.kind !== 'work' && entry.kind !== 'personal') {
-    errors.kind = 'Choose Work or Personal';
-    missing.push('Work or Personal');
+    errors.kind = 'kindMissing';
+    missing.push('kind');
   }
 
   if (!entry.category) {
-    errors.category = 'Choose a category';
-    missing.push('a category');
+    errors.category = 'categoryMissing';
+    missing.push('category');
   }
 
   const isValid = Object.keys(errors).length === 0;
-  let list = missing.join(', ');
-  if (missing.length > 1) list = missing.slice(0, -1).join(', ') + ' and ' + missing[missing.length - 1];
-  const message = isValid ? '' : 'Please add ' + list + ' before saving.';
+  return { isValid, errors, missing };
+}
 
-  return { isValid, errors, message };
+// Monthly must-pay bills (Sign Up and Profile): 0 is allowed (no bills);
+// otherwise a money amount with up to 2 decimals, at most RM 100,000
+export function validateBills(text) {
+  const value = String(text ?? '').trim();
+  return /^\d+(\.\d{1,2})?$/.test(value) && Number(value) <= 100000;
 }
 
 // PIN must be exactly 6 numbers

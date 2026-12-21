@@ -6,6 +6,7 @@ import Keypad from '../components/Keypad';
 import { addTransaction, getTransactions } from '../logic/storage';
 import { validateEntry } from '../logic/validation';
 import { formatRM } from '../logic/calculations';
+import { INCOME_SOURCES, EXPENSE_CATEGORIES, categoryLabel } from '../categories';
 
 const content = {
   EN: {
@@ -15,17 +16,21 @@ const content = {
     amountSpent: 'Amount spent',
     same: 'Same as last time:',
     from: 'Where is it from?',
-    sources: ['GrabFood', 'Foodpanda', 'Customer sale', 'Tips', 'Other'],
     forWhat: 'Is this for work or personal?',
     work: 'Work cost',
     personal: 'Personal',
     hint: 'Examples: Work = costs of doing your job. Personal = your own needs.',
     category: 'Category',
-    categories: ['Fuel', 'Packaging', 'Ingredients', 'Phone data', 'Repairs'],
     saveIncome: 'Save income',
     saveExpense: 'Save expense',
     title: ['Add Income', 'Add Expense'],
     saveFailed: 'Could not save. Please try again.',
+    // Codes from validation.js
+    decimals: 'Use up to 2 decimal places.',
+    tooLarge: 'Amount is too large. The most is RM 100,000.',
+    missing: { amount: 'an amount', kind: 'Work or Personal', category: 'a category' },
+    and: 'and',
+    pleaseAdd: (list) => `Please add ${list} before saving.`,
   },
   BM: {
     income: '+ Pendapatan',
@@ -34,19 +39,34 @@ const content = {
     amountSpent: 'Jumlah dibelanjakan',
     same: 'Sama seperti kali lepas:',
     from: 'Dari mana?',
-    sources: ['GrabFood', 'Foodpanda', 'Jualan pelanggan', 'Tip', 'Lain-lain'],
     forWhat: 'Untuk kerja atau peribadi?',
     work: 'Kos kerja',
     personal: 'Peribadi',
     hint: 'Contoh: Kerja = kos untuk buat kerja anda. Peribadi = keperluan sendiri.',
     category: 'Kategori',
-    categories: ['Minyak', 'Pembungkusan', 'Bahan', 'Data telefon', 'Pembaikan'],
     saveIncome: 'Simpan pendapatan',
     saveExpense: 'Simpan belanja',
     title: ['Tambah Pendapatan', 'Tambah Belanja'],
     saveFailed: 'Tidak dapat disimpan. Sila cuba lagi.',
+    decimals: 'Guna sehingga 2 tempat perpuluhan.',
+    tooLarge: 'Jumlah terlalu besar. Maksimum RM 100,000.',
+    missing: { amount: 'jumlah', kind: 'Kerja atau Peribadi', category: 'kategori' },
+    and: 'dan',
+    pleaseAdd: (list) => `Sila masukkan ${list} sebelum menyimpan.`,
   },
 };
+
+// The message for a failed validateEntry() check, in the language on screen.
+// A wrong amount (too many decimals, too large) gets its own message;
+// otherwise it lists what is still missing.
+function errorMessage(check, t) {
+  const amountError = check.errors.amount;
+  if (amountError === 'decimals' || amountError === 'tooLarge') return t[amountError];
+  const parts = check.missing.map((item) => t.missing[item]);
+  const list =
+    parts.length > 1 ? `${parts.slice(0, -1).join(', ')} ${t.and} ${parts[parts.length - 1]}` : parts[0];
+  return t.pleaseAdd(list);
+}
 
 export default function AddEntryScreen({ language, initialType, onBack, onSave }) {
   const t = content[language];
@@ -60,12 +80,16 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
   const [lastIncome, setLastIncome] = useState(null);
 
   const isIncome = type === 'income';
+  const lastSource = lastIncome ? categoryLabel(lastIncome.category, language) : '';
 
   // Find the newest saved income for the "Same as last time" shortcut
   useEffect(() => {
-    getTransactions().then((list) => {
-      setLastIncome(list.find((entry) => entry.type === 'income') || null);
-    });
+    getTransactions()
+      .then((list) => {
+        setLastIncome(list.find((entry) => entry.type === 'income') || null);
+      })
+      // Not loaded (e.g. no internet): the shortcut is simply not shown
+      .catch((error) => console.log('AddEntry load error:', error));
   }, []);
 
   const changeAmount = (value) => {
@@ -78,9 +102,10 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
     setError('');
   };
 
+  // Works in either language: entries are saved with the source's key
   const fillLastIncome = () => {
     changeAmount(String(lastIncome.amount));
-    const index = t.sources.indexOf(lastIncome.category);
+    const index = INCOME_SOURCES.indexOf(lastIncome.category);
     if (index !== -1) setSource(index);
   };
 
@@ -91,13 +116,14 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
       kind: isIncome ? null : kind,
       // "12." from the keypad means 12
       amount: amount.endsWith('.') ? amount.slice(0, -1) : amount,
-      category: isIncome ? t.sources[source] : t.categories[category],
+      // Saved as a key (e.g. 'fuel'), shown in the language on screen
+      category: isIncome ? INCOME_SOURCES[source] : EXPENSE_CATEGORIES[category],
     };
 
     // Check first; only save when the entry is valid
     const check = validateEntry(entry);
     if (!check.isValid) {
-      setError(check.message);
+      setError(errorMessage(check, t));
       return;
     }
 
@@ -111,17 +137,18 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
     }
   };
 
-  const chips = (items, selected, setSelected) => (
+  // keys: category keys from categories.js
+  const chips = (keys, selected, setSelected) => (
     <View style={styles.chips}>
-      {items.map((item, index) => (
+      {keys.map((key, index) => (
         <Pressable
-          key={item}
+          key={key}
           onPress={() => setSelected(index)}
           style={[styles.chip, selected === index && styles.primaryFill]}
         >
           <Text style={[styles.chipText, selected === index && styles.onPrimary]}>
             {selected === index ? '✓ ' : ''}
-            {item}
+            {categoryLabel(key, language)}
           </Text>
         </Pressable>
       ))}
@@ -157,7 +184,8 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
         <Text style={styles.center}>{isIncome ? t.amountEarned : t.amountSpent}</Text>
         <Text style={styles.amount}>
           <Text style={styles.rm}>RM </Text>
-          {amount === '' ? '0.00' : amount}
+          {/* Grey until the user types, so it reads as empty */}
+          {amount === '' ? <Text style={styles.placeholder}>0.00</Text> : amount}
         </Text>
 
         {isIncome ? (
@@ -165,12 +193,12 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
             {lastIncome && (
               <Pressable style={styles.same} onPress={fillLastIncome}>
                 <Text style={styles.sameText}>
-                  ↻ {t.same} {formatRM(lastIncome.amount)} ({lastIncome.category})
+                  ↻ {t.same} {formatRM(lastIncome.amount)} ({lastSource})
                 </Text>
               </Pressable>
             )}
             <Text style={styles.label}>{t.from}</Text>
-            {chips(t.sources, source, setSource)}
+            {chips(INCOME_SOURCES, source, setSource)}
           </>
         ) : (
           <>
@@ -193,7 +221,7 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
             </View>
             <Text style={styles.help}>{t.hint}</Text>
             <Text style={styles.label}>{t.category}</Text>
-            {chips(t.categories, category, setCategory)}
+            {chips(EXPENSE_CATEGORIES, category, setCategory)}
           </>
         )}
 
@@ -234,6 +262,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center', color: colors.textMuted, marginTop: 16 },
   amount: { textAlign: 'center', fontSize: 44, fontWeight: 'bold', color: colors.text },
   rm: { fontSize: 20, color: colors.textMuted },
+  placeholder: { color: colors.textMuted, opacity: 0.6 },
   same: {
     alignSelf: 'center',
     backgroundColor: colors.card,

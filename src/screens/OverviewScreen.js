@@ -3,6 +3,7 @@ import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Text } from '../components/ScaledText';
 import { colors, fontSizes } from '../theme';
 import BottomTabs from '../components/BottomTabs';
+import LoadError from '../components/LoadError';
 import { getTransactions } from '../logic/storage';
 import { getSafeToSpend, formatRM } from '../logic/calculations';
 
@@ -12,7 +13,10 @@ const content = {
     sub: 'A summary of your recorded transactions.',
     income: 'TOTAL INCOME',
     expenses: 'TOTAL EXPENSES',
-    safe: 'SAFE TO SPEND TODAY',
+    safe: 'SAFE TO SPEND',
+    // Which days each number covers
+    allTime: 'All time',
+    today: 'Today',
     vs: 'Income vs Expenses',
     incomeLabel: 'Income',
     expenseLabel: 'Expenses',
@@ -26,7 +30,9 @@ const content = {
     sub: 'Ringkasan transaksi yang direkodkan.',
     income: 'JUMLAH PENDAPATAN',
     expenses: 'JUMLAH BELANJA',
-    safe: 'SELAMAT DIBELANJAKAN HARI INI',
+    safe: 'SELAMAT DIBELANJAKAN',
+    allTime: 'Sepanjang masa',
+    today: 'Hari ini',
     vs: 'Pendapatan vs Belanja',
     incomeLabel: 'Pendapatan',
     expenseLabel: 'Belanja',
@@ -60,14 +66,26 @@ export default function OverviewScreen({ language, onTab, onSplit }) {
   const t = content[language];
   const [totals, setTotals] = useState(getTotals([]));
   const [safe, setSafe] = useState(0);
+  const [earnedToday, setEarnedToday] = useState(0);
+  const [failed, setFailed] = useState(false); // true when the data could not be loaded
+
+  const load = () =>
+    Promise.all([getTransactions(), getSafeToSpend()])
+      .then(([list, summary]) => {
+        setTotals(getTotals(list));
+        setSafe(summary.safeToSpend);
+        setEarnedToday(summary.earned);
+        setFailed(false);
+      })
+      .catch((error) => {
+        console.log('Overview load error:', error);
+        setFailed(true);
+      });
 
   // Runs every time Overview is opened. Safe to Spend comes from the same
   // function as Home, so both screens always show the same amount.
   useEffect(() => {
-    Promise.all([getTransactions(), getSafeToSpend()]).then(([list, summary]) => {
-      setTotals(getTotals(list));
-      setSafe(summary.safeToSpend);
-    });
+    load();
   }, []);
 
   // The bigger of the two fills the whole bar
@@ -82,47 +100,63 @@ export default function OverviewScreen({ language, onTab, onSplit }) {
         <Text style={styles.title}>{t.title}</Text>
         <Text style={styles.muted}>{t.sub}</Text>
 
-        <View style={styles.hero}>
-          <Text style={styles.smallCaps}>{t.income}</Text>
-          <Text style={styles.big}>{money(totals.income)}</Text>
-        </View>
+        {failed ? (
+          <LoadError language={language} onRetry={load} />
+        ) : (
+          <>
+            <View style={styles.hero}>
+              <Text style={styles.smallCaps}>{t.income}</Text>
+              <Text style={styles.period}>{t.allTime}</Text>
+              <Text style={styles.big}>{money(totals.income)}</Text>
+            </View>
 
-        <View style={styles.two}>
-          <View style={styles.box}>
-            <Text style={styles.smallCaps}>{t.expenses}</Text>
-            <Text style={styles.value}>{money(totals.expenses)}</Text>
-          </View>
-          <View style={styles.box}>
-            <Text style={styles.smallCaps}>{t.safe}</Text>
-            <Text style={[styles.value, safe < 0 && styles.danger]}>{money(safe)}</Text>
-          </View>
-        </View>
+            <View style={styles.two}>
+              <View style={styles.box}>
+                <Text style={styles.smallCaps}>{t.expenses}</Text>
+                <Text style={styles.period}>{t.allTime}</Text>
+                <Text style={styles.value}>{money(totals.expenses)}</Text>
+              </View>
+              <View style={styles.box}>
+                <Text style={styles.smallCaps}>{t.safe}</Text>
+                <Text style={styles.period}>{t.today}</Text>
+                {/* Not red before today's first income, the same as Home */}
+                <Text style={[styles.value, safe < 0 && earnedToday > 0 && styles.danger]}>
+                  {money(safe)}
+                </Text>
+              </View>
+            </View>
 
-        <Text style={styles.section}>{t.vs}</Text>
-        <View style={styles.panel}>
-          <Text style={styles.barLabel}>{t.incomeLabel}</Text>
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: incomeWidth }]} />
-          </View>
-          <Text style={styles.barLabel}>{t.expenseLabel}</Text>
-          <View style={styles.track}>
-            <View style={[styles.fill, styles.fillSoft, { width: expenseWidth }]} />
-          </View>
-        </View>
+            <Text style={styles.section}>
+              {t.vs} <Text style={styles.sectionPeriod}>· {t.allTime}</Text>
+            </Text>
+            <View style={styles.panel}>
+              <Text style={styles.barLabel}>{t.incomeLabel}</Text>
+              <View style={styles.track}>
+                <View style={[styles.fill, { width: incomeWidth }]} />
+              </View>
+              <Text style={styles.barLabel}>{t.expenseLabel}</Text>
+              <View style={styles.track}>
+                <View style={[styles.fill, styles.fillSoft, { width: expenseWidth }]} />
+              </View>
+            </View>
 
-        <Text style={styles.section}>{t.breakdown}</Text>
-        <View style={styles.rowBetween}>
-          <Text style={styles.body}>{t.work}</Text>
-          <Text style={styles.bold}>{money(totals.work)}</Text>
-        </View>
-        <View style={styles.rowBetween}>
-          <Text style={styles.body}>{t.personal}</Text>
-          <Text style={styles.bold}>{money(totals.personal)}</Text>
-        </View>
+            <Text style={styles.section}>
+              {t.breakdown} <Text style={styles.sectionPeriod}>· {t.allTime}</Text>
+            </Text>
+            <View style={styles.rowBetween}>
+              <Text style={styles.body}>{t.work}</Text>
+              <Text style={styles.bold}>{money(totals.work)}</Text>
+            </View>
+            <View style={styles.rowBetween}>
+              <Text style={styles.body}>{t.personal}</Text>
+              <Text style={styles.bold}>{money(totals.personal)}</Text>
+            </View>
 
-        <Pressable style={styles.button} onPress={onSplit}>
-          <Text style={styles.buttonText}>{t.split}</Text>
-        </Pressable>
+            <Pressable style={styles.button} onPress={onSplit}>
+              <Text style={styles.buttonText}>{t.split}</Text>
+            </Pressable>
+          </>
+        )}
       </ScrollView>
 
       <BottomTabs language={language} active="overview" onChange={onTab} />
@@ -137,6 +171,8 @@ const styles = StyleSheet.create({
   muted: { fontSize: fontSizes.small, color: colors.textMuted, marginTop: 2 },
   hero: { backgroundColor: colors.card, borderRadius: 14, padding: 16, marginTop: 16 },
   smallCaps: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
+  period: { fontSize: 12, color: colors.textMuted, marginTop: 1 },
+  sectionPeriod: { fontSize: fontSizes.small, fontWeight: '400', color: colors.textMuted },
   big: { fontSize: 32, fontWeight: 'bold', color: colors.text, marginTop: 4 },
   two: { flexDirection: 'row', gap: 10, marginTop: 10 },
   box: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12 },

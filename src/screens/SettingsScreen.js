@@ -51,13 +51,13 @@ const content = {
       'Notifikasi dimatikan untuk Safe Spend. Untuk membenarkannya, buka Tetapan telefon anda, cari Safe Spend (di bawah Apl pada Android), tekan Notifikasi dan hidupkan. Kemudian hidupkan suis ini sekali lagi.',
     openSettings: 'Buka tetapan telefon',
     privacy: 'PRIVASI & KESELAMATAN',
-    lock: 'Kunci app dengan PIN',
-    lockSub: 'Minta PIN setiap kali anda buka app',
-    hide: 'Sorok jumlah di Utama',
+    lock: 'Kunci aplikasi dengan PIN',
+    lockSub: 'Minta PIN setiap kali anda buka aplikasi',
+    hide: 'Sembunyikan jumlah di Utama',
     hideSub: 'Tunjuk •••• sehingga anda tekan untuk lihat',
     exportTitle: 'Eksport rekod saya',
-    exportSub: 'Akan datang dalam versi akan datang',
-    soon: 'Tak lama lagi',
+    exportSub: 'Tersedia dalam versi seterusnya',
+    soon: 'Akan datang',
   },
 };
 

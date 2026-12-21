@@ -14,6 +14,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db, ensureUser } from './firebase';
+import { categoryKey } from '../categories';
 
 const DEFAULT_SETTINGS = {
   monthlyBills: 0,       // must-pay bills per month (RM)
@@ -39,20 +40,23 @@ async function getRefs() {
 
 // ---------- Transactions ----------
 
-// Get all saved transactions (newest first)
+// Get all saved transactions (newest first).
+// Older entries were saved with the category's EN or BM label: they are
+// given the category's key here, the same as new entries.
+// Throws if they cannot be loaded (e.g. no internet), so screens can say so
+// instead of showing an empty list.
 export async function getTransactions() {
-  try {
-    const { transactionsCol } = await getRefs();
-    const snapshot = await getDocs(query(transactionsCol, orderBy('date', 'desc')));
-    return snapshot.docs.map((d) => d.data());
-  } catch (error) {
-    console.log('getTransactions error:', error);
-    return [];
-  }
+  const { transactionsCol } = await getRefs();
+  const snapshot = await getDocs(query(transactionsCol, orderBy('date', 'desc')));
+  return snapshot.docs.map((d) => {
+    const entry = d.data();
+    return { ...entry, category: categoryKey(entry.category) };
+  });
 }
 
 // Save a new income or expense
 // entry = { type: 'income' | 'expense', amount, category, kind?: 'work' | 'personal' }
+// category is a key from categories.js, e.g. 'grabfood' or 'fuel'
 export async function addTransaction(entry) {
   const { transactionsCol } = await getRefs();
   const newEntry = {
@@ -81,12 +85,19 @@ export async function deleteTransaction(id) {
 
 // ---------- Settings ----------
 
+// This user's settings. Throws if they cannot be loaded (e.g. no internet):
+// use it where wrong defaults would show wrong numbers (bills, hidden amounts).
+export async function loadSettings() {
+  const { userDoc } = await getRefs();
+  const snapshot = await getDoc(userDoc);
+  const saved = snapshot.exists() ? snapshot.data().settings : null;
+  return { ...DEFAULT_SETTINGS, ...(saved || {}) };
+}
+
+// The same, but falls back to the defaults if they cannot be loaded
 export async function getSettings() {
   try {
-    const { userDoc } = await getRefs();
-    const snapshot = await getDoc(userDoc);
-    const saved = snapshot.exists() ? snapshot.data().settings : null;
-    return { ...DEFAULT_SETTINGS, ...(saved || {}) };
+    return await loadSettings();
   } catch (error) {
     console.log('getSettings error:', error);
     return DEFAULT_SETTINGS;

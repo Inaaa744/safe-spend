@@ -41,7 +41,7 @@ const content = {
     pin: 'PIN 6 digit',
     pinHelp: 'Masukkan PIN 6 digit anda',
     show: 'Papar',
-    hide: 'Sorok',
+    hide: 'Sembunyi',
     forgot: 'Lupa PIN?',
     forgotTitle: 'Lupa PIN anda?',
     forgotMsg: 'Untuk menetapkan semula PIN anda, sila hubungi sokongan.',
