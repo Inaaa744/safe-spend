@@ -14,7 +14,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db, ensureUser } from './firebase';
-import { categoryKey } from '../categories';
+import { categoryKey } from '../constants/categories';
 
 const DEFAULT_SETTINGS = {
   monthlyBills: 0,       // must-pay bills per month (RM)

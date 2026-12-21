@@ -6,7 +6,7 @@ import Button from '../components/Button';
 import { colors, fontSizes, fontWeights, spacing, type, card } from '../theme';
 import { formatRM } from '../logic/calculations';
 import { formatDateTime } from '../utils/dates';
-import { entryLabel } from '../categories';
+import { entryLabel } from '../constants/categories';
 
 const content = {
   EN: {

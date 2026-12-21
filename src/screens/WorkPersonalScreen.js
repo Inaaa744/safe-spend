@@ -14,7 +14,7 @@ import { colors, fontSizes, fontWeights, kinds, radius, spacing, type, card } fr
 import { getTransactions, updateTransaction } from '../logic/storage';
 import { getSafeToSpend, formatRM } from '../logic/calculations';
 import { isToday, formatTime } from '../utils/dates';
-import { entryLabel } from '../categories';
+import { entryLabel } from '../constants/categories';
 
 const content = {
   EN: {

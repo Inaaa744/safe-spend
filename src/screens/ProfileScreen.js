@@ -22,8 +22,8 @@ import {
 import { loadSettings, saveSettings, getTransactions } from '../logic/storage';
 import { formatRM } from '../logic/calculations';
 import { validateBills } from '../logic/validation';
-import { JOB_KEYS, jobKey, jobName, jobLabel } from '../jobs';
-import { entryLabel } from '../categories';
+import { JOB_KEYS, jobKey, jobName, jobLabel } from '../constants/jobs';
+import { entryLabel } from '../constants/categories';
 
 const content = {
   EN: {

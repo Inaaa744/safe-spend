@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { View, Image, StyleSheet } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { colors, kinds, radius } from '../theme';
-import { categoryKey } from '../categories';
+import { categoryKey } from '../constants/categories';
 
 // By category key (see categories.js)
 const images = {

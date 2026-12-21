@@ -11,7 +11,7 @@ import { colors, fontSizes, spacing, touch, type, input } from '../theme';
 import { saveSettings } from '../logic/storage';
 import { signUpWithPhone, authErrorType } from '../logic/firebase';
 import { validatePhone, validatePin, validateBills } from '../logic/validation';
-import { JOB_KEYS, jobName } from '../jobs';
+import { JOB_KEYS, jobName } from '../constants/jobs';
 
 const content = {
   EN: {
