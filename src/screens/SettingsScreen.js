@@ -1,3 +1,4 @@
+// SettingsScreen.js — text size, language, reminders and privacy settings
 import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, Switch, Linking, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';

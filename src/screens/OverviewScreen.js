@@ -1,3 +1,4 @@
+// OverviewScreen.js — "Your money at a glance": totals, income vs expenses and spending breakdown
 import { useEffect, useState } from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';

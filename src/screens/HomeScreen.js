@@ -1,3 +1,4 @@
+// HomeScreen.js — the dashboard: today's Safe to Spend, today's totals and today's entries
 import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, Alert, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';

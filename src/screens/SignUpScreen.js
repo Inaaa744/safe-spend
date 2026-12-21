@@ -1,3 +1,4 @@
+// SignUpScreen.js — create an account: name, phone, PIN, work and monthly bills
 import { useState } from 'react';
 import { View, Pressable, ScrollView, Switch, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';

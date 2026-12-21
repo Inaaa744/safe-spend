@@ -1,3 +1,4 @@
+// BottomTabs.js — the Home / History / Overview / Profile tab bar at the bottom of the main screens
 import { View, Pressable, Platform, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

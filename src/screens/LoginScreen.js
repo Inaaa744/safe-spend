@@ -1,3 +1,4 @@
+// LoginScreen.js — log in with phone number and 6-digit PIN
 import { useState } from 'react';
 import { View, Pressable, ScrollView, StyleSheet, Alert } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';

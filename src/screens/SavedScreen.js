@@ -1,3 +1,4 @@
+// SavedScreen.js — "Transaction Saved!" confirmation after adding an entry
 import { View, ScrollView, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '../components/ScaledText';

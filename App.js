@@ -1,3 +1,4 @@
+// App.js — the app's root: picks which screen is shown, handles back, language and text size
 import { useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, ToastAndroid } from 'react-native';
 import { StatusBar } from 'expo-status-bar';

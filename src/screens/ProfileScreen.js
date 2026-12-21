@@ -1,3 +1,4 @@
+// ProfileScreen.js — name, work, monthly bills, income sources, settings and log out
 import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, Alert, Platform, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';

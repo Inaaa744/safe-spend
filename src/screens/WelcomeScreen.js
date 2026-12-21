@@ -1,3 +1,4 @@
+// WelcomeScreen.js — first screen when logged out: what the app does, language, log in / sign up
 import { View, ScrollView, Image, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '../components/ScaledText';

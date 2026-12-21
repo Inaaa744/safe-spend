@@ -1,3 +1,4 @@
+// WorkPersonalScreen.js — Work vs Personal: split of expenses, and moving entries between the two
 import { useEffect, useState } from 'react';
 import { View, ScrollView, Alert, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';

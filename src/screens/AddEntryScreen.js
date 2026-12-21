@@ -1,3 +1,4 @@
+// AddEntryScreen.js — Add Income / Add Expense: amount keypad, category and Work/Personal choice
 import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
