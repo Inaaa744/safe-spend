@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, Switch, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text, TextInput } from '../components/ScaledText';
 import Screen from '../components/Screen';
 import ScreenHeader from '../components/ScreenHeader';
 import Button from '../components/Button';
 import Chip from '../components/Chip';
+import { features } from '../features';
 import FieldError from '../components/FieldError';
 import { colors, fontSizes, spacing, touch, type, input } from '../theme';
 import { saveSettings } from '../logic/storage';
@@ -86,6 +87,7 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
   const [job, setJob] = useState(''); // a key from jobs.js, '' = not picked
   const [jobNote, setJobNote] = useState(''); // what the user typed for "Other"
   const [bills, setBills] = useState('');
+  const [appLock, setAppLock] = useState(false); // only used when features.appLock is on
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const t = content[language];
@@ -261,13 +263,13 @@ export default function SignUpScreen({ language, onBack, onLogin, onEnter }) {
         <FieldError message={errors.bills} />
         <Text style={styles.help}>{t.billsHelp}</Text>
 
-        {/* Hidden for now – Future Work: app lock with PIN (needs an appLock state and Switch)
-        <View style={styles.lockRow}>
-          <Ionicons name="lock-closed" size={18} color={colors.primary} />
-          <Text style={styles.lockText}>{t.lock}</Text>
-          <Switch value={appLock} onValueChange={setAppLock} trackColor={{ true: colors.primary }} />
-        </View>
-        */}
+        {features.appLock && (
+          <View style={styles.lockRow}>
+            <Ionicons name="lock-closed" size={18} color={colors.primary} />
+            <Text style={styles.lockText}>{t.lock}</Text>
+            <Switch value={appLock} onValueChange={setAppLock} trackColor={{ true: colors.primary }} />
+          </View>
+        )}
 
         {(errors.phone || errors.pin || errors.jobNote || errors.bills) && (
           <FieldError message={t.fixErrors} center style={styles.formError} />
@@ -300,6 +302,8 @@ const styles = StyleSheet.create({
   link: { ...type.link, fontSize: fontSizes.md, textDecorationLine: 'underline' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   help: { ...type.muted, marginTop: spacing.xs + 2 },
+  lockRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xl },
+  lockText: { ...type.body, flex: 1 },
   formError: { marginTop: spacing.lg },
   button: { marginTop: spacing.xl },
   bottom: {

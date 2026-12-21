@@ -3,6 +3,7 @@ import { View, Pressable, ScrollView, StyleSheet, Alert } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text, TextInput } from '../components/ScaledText';
 import Screen from '../components/Screen';
+import { features } from '../features';
 import ScreenHeader from '../components/ScreenHeader';
 import Button from '../components/Button';
 import FieldError from '../components/FieldError';
@@ -175,10 +176,12 @@ export default function LoginScreen({ language, onBack, onSignUp, onEnter }) {
 
         <FieldError message={error} center style={styles.error} />
         <Button title={t.login} onPress={logIn} disabled={checking} style={styles.button} />
-        {/* Hidden for now – Future Work: fingerprint login
-        <Text style={styles.or}>{t.or}</Text>
-        <Button title={t.fingerprint} variant="outline" />
-        */}
+        {features.fingerprintLogin && (
+          <>
+            <Text style={styles.or}>{t.or}</Text>
+            <Button title={t.fingerprint} variant="outline" />
+          </>
+        )}
         <View style={styles.secureRow}>
           <Ionicons name="lock-closed" size={14} color={colors.textMuted} />
           <Text style={styles.secure}>{t.secure}</Text>

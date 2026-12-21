@@ -8,6 +8,7 @@ import Chip from '../components/Chip';
 import FieldError from '../components/FieldError';
 import BottomTabs from '../components/BottomTabs';
 import LoadError from '../components/LoadError';
+import { features } from '../features';
 import {
   colors,
   fontSizes,
@@ -245,8 +246,9 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
 
   const menu = [
     [t.settings, 'settings-outline', onSettings],
-    // Hidden for now – Future Work: Change PIN
-    // [t.pin, 'key-outline', () => Alert.alert(t.pin, t.soon, undefined, { cancelable: true })],
+    ...(features.changePin
+      ? [[t.pin, 'key-outline', () => Alert.alert(t.pin, t.soon, undefined, { cancelable: true })]]
+      : []),
     [t.help, 'help-circle-outline', () => Alert.alert('Safe Spend', t.helpText, undefined, { cancelable: true })],
   ];
 
