@@ -13,7 +13,7 @@ import { colors, fontSizes, fontWeights, kinds, radius, spacing, type, card } fr
 import { getTransactions, updateTransaction } from '../logic/storage';
 import { getSafeToSpend, formatRM } from '../logic/calculations';
 import { isToday, formatTime } from '../utils/dates';
-import { categoryLabel } from '../categories';
+import { entryLabel } from '../categories';
 
 const content = {
   EN: {
@@ -149,7 +149,7 @@ export default function WorkPersonalScreen({ language, onBack }) {
         <View key={item.id} style={styles.item}>
           <SourceIcon name={item.category} kind={item.kind} size={36} />
           <View style={styles.itemText}>
-            <Text style={styles.itemTitle}>{categoryLabel(item.category, language)}</Text>
+            <Text style={styles.itemTitle}>{entryLabel(item, language)}</Text>
             <Text style={type.muted}>
               {formatRM(item.amount)} · {formatTime(item.date)}
             </Text>

@@ -55,8 +55,9 @@ export async function getTransactions() {
 }
 
 // Save a new income or expense
-// entry = { type: 'income' | 'expense', amount, category, kind?: 'work' | 'personal' }
+// entry = { type: 'income' | 'expense', amount, category, kind?: 'work' | 'personal', note? }
 // category is a key from categories.js, e.g. 'grabfood' or 'fuel'
+// note: what the user typed for "Other" (saved only when it isn't empty)
 export async function addTransaction(entry) {
   const { transactionsCol } = await getRefs();
   const newEntry = {
@@ -67,6 +68,8 @@ export async function addTransaction(entry) {
     category: entry.category,
     kind: entry.type === 'income' ? null : entry.kind,
   };
+  const note = String(entry.note ?? '').trim();
+  if (note !== '') newEntry.note = note;
   await setDoc(doc(transactionsCol, newEntry.id), newEntry);
   return newEntry;
 }

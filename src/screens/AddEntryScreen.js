@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Text } from '../components/ScaledText';
+import { Text, TextInput } from '../components/ScaledText';
 import Screen from '../components/Screen';
 import ScreenHeader from '../components/ScreenHeader';
 import Button from '../components/Button';
@@ -18,12 +18,13 @@ import {
   spacing,
   touch,
   type,
+  input,
 } from '../theme';
 import { addTransaction, getTransactions } from '../logic/storage';
 import { validateEntry } from '../logic/validation';
 import { formatRM } from '../logic/calculations';
 import SourceIcon from '../components/SourceIcon';
-import { INCOME_SOURCES, EXPENSE_CATEGORIES, categoryLabel } from '../categories';
+import { INCOME_SOURCES, EXPENSE_CATEGORIES, categoryLabel, entryLabel } from '../categories';
 
 const content = {
   EN: {
@@ -38,6 +39,8 @@ const content = {
     personal: 'Personal',
     hint: 'Examples: Work = costs of doing your job. Personal = your own needs.',
     category: 'Category',
+    noteLabel: 'What was it for?',
+    notePlaceholder: 'Laundry',
     saveIncome: 'Save income',
     saveExpense: 'Save expense',
     title: ['Add Income', 'Add Expense'],
@@ -45,6 +48,7 @@ const content = {
     // Codes from validation.js
     decimals: 'Use up to 2 decimal places.',
     tooLarge: 'Amount is too large. The most is RM 100,000.',
+    noteMissing: 'Please type what this was for.',
     missing: { amount: 'an amount', kind: 'Work or Personal', category: 'a category' },
     and: 'and',
     pleaseAdd: (list) => `Please add ${list} before saving.`,
@@ -61,12 +65,15 @@ const content = {
     personal: 'Peribadi',
     hint: 'Contoh: Kerja = kos untuk buat kerja anda. Peribadi = keperluan sendiri.',
     category: 'Kategori',
+    noteLabel: 'Untuk apa?',
+    notePlaceholder: 'Dobi',
     saveIncome: 'Simpan pendapatan',
     saveExpense: 'Simpan belanja',
     title: ['Tambah Pendapatan', 'Tambah Belanja'],
     saveFailed: 'Tidak dapat disimpan. Sila cuba lagi.',
     decimals: 'Guna sehingga 2 tempat perpuluhan.',
     tooLarge: 'Jumlah terlalu besar. Maksimum RM 100,000.',
+    noteMissing: 'Sila taip untuk apa ini.',
     missing: { amount: 'jumlah', kind: 'Kerja atau Peribadi', category: 'kategori' },
     and: 'dan',
     pleaseAdd: (list) => `Sila masukkan ${list} sebelum menyimpan.`,
@@ -75,14 +82,21 @@ const content = {
 
 // The message for a failed validateEntry() check, in the language on screen.
 // A wrong amount (too many decimals, too large) gets its own message;
-// otherwise it lists what is still missing.
+// otherwise it lists what is still missing. A missing "Other" note adds
+// its own message after that.
 function errorMessage(check, t) {
+  const messages = [];
   const amountError = check.errors.amount;
-  if (amountError === 'decimals' || amountError === 'tooLarge') return t[amountError];
-  const parts = check.missing.map((item) => t.missing[item]);
-  const list =
-    parts.length > 1 ? `${parts.slice(0, -1).join(', ')} ${t.and} ${parts[parts.length - 1]}` : parts[0];
-  return t.pleaseAdd(list);
+  if (amountError === 'decimals' || amountError === 'tooLarge') {
+    messages.push(t[amountError]);
+  } else if (check.missing.length > 0) {
+    const parts = check.missing.map((item) => t.missing[item]);
+    const list =
+      parts.length > 1 ? `${parts.slice(0, -1).join(', ')} ${t.and} ${parts[parts.length - 1]}` : parts[0];
+    messages.push(t.pleaseAdd(list));
+  }
+  if (check.errors.note) messages.push(t[check.errors.note]);
+  return messages.join(' ');
 }
 
 export default function AddEntryScreen({ language, initialType, onBack, onSave }) {
@@ -92,12 +106,16 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
   const [source, setSource] = useState(0);
   const [kind, setKind] = useState('work');
   const [category, setCategory] = useState(0);
+  const [note, setNote] = useState(''); // what it was for, when "Other" is picked
+  const [noteError, setNoteError] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [lastIncome, setLastIncome] = useState(null);
 
   const isIncome = type === 'income';
-  const lastSource = lastIncome ? categoryLabel(lastIncome.category, language) : '';
+  const pickedKey = isIncome ? INCOME_SOURCES[source] : EXPENSE_CATEGORIES[category];
+  const isOther = pickedKey === 'other';
+  const lastSource = lastIncome ? entryLabel(lastIncome, language) : '';
 
   // Find the newest saved income for the "Same as last time" shortcut
   useEffect(() => {
@@ -119,11 +137,18 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
     setError('');
   };
 
+  const changeNote = (value) => {
+    setNote(value);
+    setNoteError(false);
+    setError('');
+  };
+
   // Works in either language: entries are saved with the source's key
   const fillLastIncome = () => {
     changeAmount(String(lastIncome.amount));
     const index = INCOME_SOURCES.indexOf(lastIncome.category);
     if (index !== -1) setSource(index);
+    changeNote(lastIncome.note || '');
   };
 
   const save = async () => {
@@ -134,13 +159,16 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
       // "12." from the keypad means 12
       amount: amount.endsWith('.') ? amount.slice(0, -1) : amount,
       // Saved as a key (e.g. 'fuel'), shown in the language on screen
-      category: isIncome ? INCOME_SOURCES[source] : EXPENSE_CATEGORIES[category],
+      category: pickedKey,
+      // Only "Other" keeps what the user typed
+      note: isOther ? note.trim() : '',
     };
 
     // Check first; only save when the entry is valid
     const check = validateEntry(entry);
     if (!check.isValid) {
       setError(errorMessage(check, t));
+      setNoteError(Boolean(check.errors.note));
       return;
     }
 
@@ -170,6 +198,24 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
     </View>
   );
 
+  // Shown under the choices when "Other" is picked
+  const noteBox = (
+    <>
+      <Text style={styles.label}>{t.noteLabel}</Text>
+      <View style={[input.box, noteError && input.error]}>
+        <TextInput
+          style={input.text}
+          value={note}
+          onChangeText={changeNote}
+          placeholder={t.notePlaceholder}
+          placeholderTextColor={colors.textMuted}
+          maxLength={30}
+          accessibilityLabel={t.noteLabel}
+        />
+      </View>
+    </>
+  );
+
   return (
     <Screen>
       <ScreenHeader
@@ -179,7 +225,12 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
       />
 
       {/* Amount and choices scroll; the keypad and Save stay on screen */}
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
         <Segmented
           options={[
             { key: 'income', label: t.income, icon: 'add-circle-outline' },
@@ -212,6 +263,7 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
             )}
             <Text style={styles.label}>{t.from}</Text>
             {chips(INCOME_SOURCES, source, setSource, 'income')}
+            {isOther && noteBox}
           </>
         ) : (
           <>
@@ -247,6 +299,7 @@ export default function AddEntryScreen({ language, initialType, onBack, onSave }
             <Text style={styles.help}>{t.hint}</Text>
             <Text style={styles.label}>{t.category}</Text>
             {chips(EXPENSE_CATEGORIES, category, setCategory, kind)}
+            {isOther && noteBox}
           </>
         )}
       </ScrollView>

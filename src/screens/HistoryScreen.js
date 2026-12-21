@@ -13,7 +13,7 @@ import { getTransactions, deleteTransaction } from '../logic/storage';
 import { formatRM } from '../logic/calculations';
 import { useTextScale } from '../textSize';
 import { formatDayTime } from '../utils/dates';
-import { categoryLabel } from '../categories';
+import { categoryLabel, entryLabel } from '../categories';
 
 const content = {
   EN: {
@@ -74,15 +74,19 @@ export default function HistoryScreen({ language, onTab }) {
   }, []);
 
   const tagOf = (entry) => (entry.type === 'income' ? t.tags.income : t.tags[entry.kind]);
-  const labelOf = (entry) => categoryLabel(entry.category, language);
+  // The note the user typed for "Other", otherwise the category
+  const labelOf = (entry) => entryLabel(entry, language);
 
-  // Filter chips + search (matches the category or the tag as shown on
-  // screen, e.g. "fuel" or "work" in EN, "minyak" or "kerja" in BM)
+  // Filter chips + search (matches the category, the "Other" note or the tag
+  // as shown on screen, e.g. "fuel", "laundry" or "work" in EN, "minyak" or
+  // "kerja" in BM)
   const search = query.trim().toLowerCase();
   const shown = (entries || []).filter((entry) => {
     if (filter === 1 && entry.type !== 'income') return false;
     if (filter === 2 && entry.type !== 'expense') return false;
-    const text = (labelOf(entry) + ' ' + tagOf(entry)).toLowerCase();
+    const text = [labelOf(entry), categoryLabel(entry.category, language), tagOf(entry)]
+      .join(' ')
+      .toLowerCase();
     return text.includes(search);
   });
 

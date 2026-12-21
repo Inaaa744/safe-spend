@@ -25,7 +25,7 @@ import { getTransactions, loadSettings, getUnreadCount } from '../logic/storage'
 import { getSafeToSpend, formatRM } from '../logic/calculations';
 import { useTextScale } from '../textSize';
 import { isToday, formatTime } from '../utils/dates';
-import { categoryLabel } from '../categories';
+import { entryLabel } from '../categories';
 
 const content = {
   EN: {
@@ -310,7 +310,7 @@ export default function HomeScreen({
             <View key={entry.id} style={styles.entry}>
               <SourceIcon name={entry.category} kind={isIncome ? 'income' : entry.kind} size={40} />
               <View style={[styles.entryText, { minWidth: 80 * scale }]}>
-                <Text style={styles.entryTitle}>{categoryLabel(entry.category, language)}</Text>
+                <Text style={styles.entryTitle}>{entryLabel(entry, language)}</Text>
                 <Text style={type.muted}>{formatTime(entry.date)}</Text>
               </View>
               <Tag

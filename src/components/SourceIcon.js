@@ -17,6 +17,7 @@ const icons = {
   // Income
   customer_sale: 'storefront',
   tips: 'hand-coin',
+  // Income and expenses (shown with the note the user typed)
   other: 'dots-horizontal',
   // Expenses
   fuel: 'gas-station',

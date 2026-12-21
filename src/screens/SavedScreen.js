@@ -6,7 +6,7 @@ import Button from '../components/Button';
 import { colors, fontSizes, fontWeights, spacing, type, card } from '../theme';
 import { formatRM } from '../logic/calculations';
 import { formatDateTime } from '../utils/dates';
-import { categoryLabel } from '../categories';
+import { entryLabel } from '../categories';
 
 const content = {
   EN: {
@@ -53,7 +53,7 @@ export default function SavedScreen({ language, entry, onDashboard, onHistory })
   const rows = [
     [t.type, typeLabel],
     [t.amount, formatRM(entry.amount)],
-    [t.category, categoryLabel(entry.category, language)],
+    [t.category, entryLabel(entry, language)],
     [t.when, formatDateTime(entry.date, language)],
   ];
 

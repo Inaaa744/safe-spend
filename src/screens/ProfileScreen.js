@@ -23,7 +23,7 @@ import { loadSettings, saveSettings, getTransactions } from '../logic/storage';
 import { formatRM } from '../logic/calculations';
 import { validateBills } from '../logic/validation';
 import { JOB_KEYS, jobKey, jobName, jobLabel } from '../jobs';
-import { categoryLabel } from '../categories';
+import { entryLabel } from '../categories';
 
 const content = {
   EN: {
@@ -108,8 +108,19 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
         // "Income from": every different place the user has recorded income from.
         // Entries come back with the source's key, so EN and BM entries of the
         // same source count once; the label is picked when it is shown.
-        const sources = list.filter((entry) => entry.type === 'income').map((entry) => entry.category);
-        setPlatforms([...new Set(sources)]);
+        // "Other" entries count once per note the user typed (newest spelling).
+        const seen = new Set();
+        const sources = [];
+        list
+          .filter((entry) => entry.type === 'income')
+          .forEach((entry) => {
+            const note = entry.category === 'other' && entry.note ? entry.note : '';
+            const id = note ? 'note:' + note.toLowerCase() : entry.category;
+            if (seen.has(id)) return;
+            seen.add(id);
+            sources.push({ id, category: entry.category, note });
+          });
+        setPlatforms(sources);
         setFailed(false);
       })
       .catch((error) => {
@@ -334,8 +345,8 @@ export default function ProfileScreen({ language, onTab, onSettings, onLogout })
                 <Text style={type.muted}>{t.platforms}</Text>
                 {platforms.length === 0 && <Text style={type.muted}>{t.noIncome}</Text>}
                 {platforms.map((p) => (
-                  <Text key={p} style={styles.pill}>
-                    {categoryLabel(p, language)}
+                  <Text key={p.id} style={styles.pill}>
+                    {entryLabel(p, language)}
                   </Text>
                 ))}
               </View>
