@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, StyleSheet, Alert } from 'react-native';
 import { Text, TextInput } from '../components/ScaledText';
-import { colors, fontSizes } from '../theme';
-import { logInWithPhone, authErrorType } from '../logic/firebase';
+import { colors, fontSizes } from '../theme';import { logInWithPhone, authErrorType } from '../logic/firebase';
 import { validatePhone, validatePin } from '../logic/validation';
 
 const content = {
@@ -19,8 +18,10 @@ const content = {
     forgot: 'Forgot PIN?',
     login: 'Log in',
     or: 'or',
+        forgotTitle: 'Forgot your PIN?',
+    forgotMsg: 'To reset your PIN, please contact support.',
     fingerprint: 'Use fingerprint',
-    secure: 'Your records are protected by your PIN',
+    secure: 'Log in with your phone number and PIN to see your records',
     newUser: 'New to Safe Spend? ',
     create: 'Create an account',
     phoneError: 'Enter a phone number with 9 or 10 digits.',
@@ -41,10 +42,12 @@ const content = {
     show: 'Papar',
     hide: 'Sorok',
     forgot: 'Lupa PIN?',
+        forgotTitle: 'Lupa PIN anda?',
+    forgotMsg: 'Untuk menetapkan semula PIN anda, sila hubungi sokongan.',
     login: 'Log masuk',
     or: 'atau',
     fingerprint: 'Guna cap jari',
-    secure: 'Rekod anda dilindungi oleh PIN anda',
+    secure: 'Log masuk dengan nombor telefon dan PIN anda untuk melihat rekod anda',
     newUser: 'Baru di Safe Spend? ',
     create: 'Buat akaun',
     phoneError: 'Masukkan nombor telefon 9 atau 10 digit.',
@@ -142,11 +145,13 @@ export default function LoginScreen({ language, onBack, onSignUp, onEnter }) {
           <Text style={styles.link}>{showPin ? t.hide : t.show}</Text>
         </Pressable>
       </View>
-      <Text style={styles.help}>{t.pinHelp}</Text>
-
-      <Pressable style={styles.forgot}>
+           <Pressable
+        style={styles.forgot}
+        onPress={() => Alert.alert(t.forgotTitle, t.forgotMsg)}
+      >
         <Text style={styles.link}>{t.forgot}</Text>
       </Pressable>
+       
 
       {error !== '' && <Text style={styles.error}>{error}</Text>}
       <Pressable
@@ -156,10 +161,12 @@ export default function LoginScreen({ language, onBack, onSignUp, onEnter }) {
       >
         <Text style={[styles.buttonText, styles.onPrimary]}>{t.login}</Text>
       </Pressable>
+            {/* Hidden for now – Future Work: fingerprint login
       <Text style={styles.or}>{t.or}</Text>
       <Pressable style={styles.button}>
         <Text style={styles.buttonText}>{t.fingerprint}</Text>
       </Pressable>
+      */}
       <Text style={styles.secure}>🔒 {t.secure}</Text>
 
       <View style={styles.spacer} />

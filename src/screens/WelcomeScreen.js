@@ -12,7 +12,7 @@ const content = {
     ],
     start: 'Get started',
     login: 'I already have an account',
-    secure: 'Your records are protected by your PIN',
+    secure: 'Log in with your phone number and PIN to see your records',
   },
   BM: {
     tagline: 'Ketahui jumlah yang selamat dibelanjakan hari ini, walaupun pendapatan berubah.',
@@ -23,7 +23,7 @@ const content = {
     ],
     start: 'Mula',
     login: 'Saya sudah ada akaun',
-    secure: 'Rekod anda dilindungi oleh PIN anda',
+    secure: 'Log masuk dengan nombor telefon dan PIN anda untuk melihat rekod anda',
   },
 };
 
