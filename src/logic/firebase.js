@@ -55,7 +55,7 @@ export async function ensureUser() {
 // number becomes one behind the scenes (users never see it):
 // keep only digits, drop a leading 0, add @safespend.app.
 // 0123456789 and 123456789 both become 123456789@safespend.app.
-export function phoneToEmail(phone) {
+function phoneToEmail(phone) {
   const digits = String(phone).replace(/\D/g, '').replace(/^0/, '');
   return digits + '@safespend.app';
 }

@@ -166,18 +166,3 @@ export async function markAllNotificationsRead() {
   snapshot.docs.forEach((d) => batch.update(d.ref, { read: true }));
   await batch.commit();
 }
-
-// ---------- For testing only ----------
-
-export async function clearAllData() {
-  const { userDoc, transactionsCol, notificationsCol } = await getRefs();
-  const [snapshot, notifications] = await Promise.all([
-    getDocs(transactionsCol),
-    getDocs(notificationsCol),
-  ]);
-  const batch = writeBatch(db);
-  snapshot.docs.forEach((d) => batch.delete(d.ref));
-  notifications.docs.forEach((d) => batch.delete(d.ref));
-  batch.set(userDoc, { settings: DEFAULT_SETTINGS }, { merge: true });
-  await batch.commit();
-}

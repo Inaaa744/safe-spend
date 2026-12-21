@@ -22,14 +22,12 @@ const content = {
     settings: 'Notification settings',
     empty: 'No notifications yet.',
     new: 'NEW',
-    back: 'Back',
   },
   BM: {
     header: 'Notifikasi',
     settings: 'Tetapan notifikasi',
     empty: 'Belum ada notifikasi.',
     new: 'BARU',
-    back: 'Kembali',
   },
 };
 

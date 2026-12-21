@@ -31,7 +31,17 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
+
+# build outputs (EAS local builds)
+build/
+*.apk
+*.aab
+*.ipa
+
+# Claude Code personal settings
+.claude/settings.local.json
 
 # typescript
 *.tsbuildinfo

@@ -139,12 +139,3 @@ export const input = {
   text: { flex: 1, paddingVertical: spacing.md, fontSize: fontSizes.md, color: colors.text },
   error: { borderColor: colors.danger },
 };
-
-// Soft shadow for raised cards and the tab bar
-export const shadow = {
-  shadowColor: '#1A1F14',
-  shadowOpacity: 0.06,
-  shadowRadius: 8,
-  shadowOffset: { width: 0, height: 2 },
-  elevation: 2,
-};
